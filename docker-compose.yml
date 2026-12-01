@@ -1,0 +1,16 @@
+services:
+  studylens:
+    build: .
+    container_name: studylens
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - studylens_data:/app/data
+    environment:
+      - STUDYLENS_DEFAULT_ENGINE=yolov8m
+      - STUDYLENS_RENDER_DPI=150
+      - STUDYLENS_LOG_LEVEL=INFO
+    restart: unless-stopped
+
+volumes:
+  studylens_data:

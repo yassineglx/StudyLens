@@ -58,6 +58,8 @@ class IndexDatabase:
                     processing_ms REAL NOT NULL,
                     ms_per_page REAL NOT NULL,
                     device TEXT NOT NULL,
+                    engine_used TEXT NOT NULL DEFAULT 'yolov8m',
+                    pdf_path TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL
                 );
 
@@ -119,6 +121,19 @@ class IndexDatabase:
                 """
             )
 
+            existing_cols = {
+                r["name"]
+                for r in conn.execute("PRAGMA table_info(documents)").fetchall()
+            }
+            if "engine_used" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE documents ADD COLUMN engine_used TEXT NOT NULL DEFAULT 'yolov8m'"
+                )
+            if "pdf_path" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE documents ADD COLUMN pdf_path TEXT NOT NULL DEFAULT ''"
+                )
+
     @staticmethod
     def sanitize_fts_query(raw_query: str) -> str:
         return sanitize_fts_query(raw_query)
@@ -134,8 +149,9 @@ class IndexDatabase:
             conn.execute(
                 """
                 INSERT INTO documents (
-                    id, filename, title, page_count, processing_ms, ms_per_page, device, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    id, filename, title, page_count, processing_ms, ms_per_page,
+                    device, engine_used, pdf_path, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     doc_id,
@@ -145,6 +161,8 @@ class IndexDatabase:
                     float(doc_meta["processing_ms"]),
                     float(doc_meta["ms_per_page"]),
                     doc_meta["device"],
+                    doc_meta.get("engine_used", "yolov8m"),
+                    doc_meta.get("pdf_path", ""),
                     doc_meta["created_at"],
                 ),
             )
@@ -219,11 +237,21 @@ class IndexDatabase:
             "processing_ms": float(doc_row["processing_ms"]),
             "ms_per_page": float(doc_row["ms_per_page"]),
             "device": doc_row["device"],
+            "engine_used": doc_row["engine_used"] if "engine_used" in doc_row.keys() else "yolov8m",
             "created_at": doc_row["created_at"],
             "region_count": total_regions,
             "category_counts": cat_counts,
             "thumbnail_url": thumb_url,
         }
+
+    def get_document_source_info(self, doc_id: str) -> tuple[str, str] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT filename, pdf_path FROM documents WHERE id = ?", (doc_id,)
+            ).fetchone()
+            if row is None:
+                return None
+            return str(row["filename"]), str(row["pdf_path"])
 
     def list_documents(self, min_conf: float = 0.0) -> list[dict[str, Any]]:
         with self._connect() as conn:

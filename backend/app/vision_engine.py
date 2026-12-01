@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 import re
+import shutil
 import time
 from typing import Any
 import uuid
@@ -13,8 +14,19 @@ import pytesseract
 from ultralytics import YOLO
 
 from backend.app.config import RAW_TO_CATEGORY, Settings
+from backend.app.custom_cnn_model import CustomCNNEngine
 from backend.app.database import IndexDatabase
 from ml.download_weights import ensure_yolo_weights
+
+CATEGORY_TO_REPRESENTATIVE_RAW: dict[str, str] = {
+    "Title": "Title",
+    "Paragraph": "Text",
+    "Table": "Table",
+    "Figure": "Picture",
+    "List": "List-item",
+    "Formula": "Formula",
+    "Caption": "Caption",
+}
 
 TEXT_BEARING_LABELS = frozenset(
     {
@@ -41,6 +53,10 @@ class VisionEngine:
         self.settings.ensure_dirs()
         self.device = settings.get_device()
         self._model: YOLO | None = None
+        self.custom_cnn = CustomCNNEngine(
+            weights_path=self.settings.models_dir / "custom_region_cnn.pt",
+            device=self.device,
+        )
 
     @property
     def model(self) -> YOLO:
@@ -122,10 +138,22 @@ class VisionEngine:
         original_filename: str,
         db: IndexDatabase,
         doc_id: str | None = None,
+        engine_mode: str = "yolov8m",
     ) -> dict[str, Any]:
+        if engine_mode not in {"yolov8m", "custom_cnn", "hybrid"}:
+            raise ValueError(f"Unsupported engine_mode: {engine_mode}")
+        if engine_mode in {"custom_cnn", "hybrid"} and not self.custom_cnn.is_ready():
+            raise RuntimeError("Custom CNN checkpoint is not available.")
+
         doc_id = doc_id or uuid.uuid4().hex[:12]
+        canonical_pdf = self.settings.uploads_dir / f"{doc_id}.pdf"
+        if pdf_path.resolve() != canonical_pdf.resolve():
+            shutil.copy2(pdf_path, canonical_pdf)
+
         page_out_dir = self.settings.pages_dir / doc_id
         crop_out_dir = self.settings.crops_dir / doc_id
+        shutil.rmtree(page_out_dir, ignore_errors=True)
+        shutil.rmtree(crop_out_dir, ignore_errors=True)
         page_out_dir.mkdir(parents=True, exist_ok=True)
         crop_out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -161,37 +189,25 @@ class VisionEngine:
                     }
                 )
 
-                preds = self.model.predict(
-                    source=str(page_img_path),
-                    imgsz=self.settings.yolo_imgsz,
-                    conf=self.settings.min_store_conf,
-                    iou=self.settings.yolo_iou,
-                    device=self.device,
-                    verbose=False,
-                )
-                pred = preds[0]
-                names = pred.names
-
                 pil_page = Image.open(page_img_path).convert("RGB")
                 raw_page_regions: list[dict[str, Any]] = []
 
-                if pred.boxes is not None and len(pred.boxes) > 0:
-                    xyxy_list = pred.boxes.xyxy.detach().cpu().tolist()
-                    conf_list = pred.boxes.conf.detach().cpu().tolist()
-                    cls_list = [int(c) for c in pred.boxes.cls.detach().cpu().tolist()]
-
-                    for det_idx, (xyxy, conf, cls_id) in enumerate(
-                        zip(xyxy_list, conf_list, cls_list)
-                    ):
-                        label_raw = names[cls_id]
-                        category = RAW_TO_CATEGORY.get(label_raw, "Paragraph")
-                        x1, y1, x2, y2 = self.clamp_bbox(xyxy, width, height)
+                if engine_mode == "custom_cnn":
+                    proposals = self.custom_cnn.segment_page_proposals(pil_page)
+                    crops = [pil_page.crop(b) for b in proposals]
+                    cnn_preds = self.custom_cnn.classify_crops(crops)
+                    for det_idx, (box, cpred) in enumerate(zip(proposals, cnn_preds)):
+                        x1, y1, x2, y2 = self.clamp_bbox(box, width, height)
+                        cat = cpred["category"]
+                        conf = float(cpred["confidence"])
+                        if conf < self.settings.min_store_conf:
+                            continue
                         raw_page_regions.append(
                             {
                                 "_det_idx": det_idx,
-                                "label_raw": label_raw,
-                                "category": category,
-                                "confidence": round(float(conf), 4),
+                                "label_raw": CATEGORY_TO_REPRESENTATIVE_RAW.get(cat, "Text"),
+                                "category": cat,
+                                "confidence": round(conf, 4),
                                 "bbox_px": [x1, y1, x2, y2],
                                 "bbox_norm": [
                                     round(x1 / width, 6),
@@ -201,6 +217,69 @@ class VisionEngine:
                                 ],
                             }
                         )
+                else:
+                    preds = self.model.predict(
+                        source=str(page_img_path),
+                        imgsz=self.settings.yolo_imgsz,
+                        conf=self.settings.min_store_conf,
+                        iou=self.settings.yolo_iou,
+                        device=self.device,
+                        verbose=False,
+                    )
+                    pred = preds[0]
+                    names = pred.names
+
+                    if pred.boxes is not None and len(pred.boxes) > 0:
+                        xyxy_list = pred.boxes.xyxy.detach().cpu().tolist()
+                        conf_list = pred.boxes.conf.detach().cpu().tolist()
+                        cls_list = [int(c) for c in pred.boxes.cls.detach().cpu().tolist()]
+
+                        clamped_boxes = [
+                            self.clamp_bbox(xyxy, width, height) for xyxy in xyxy_list
+                        ]
+                        hybrid_preds = (
+                            self.custom_cnn.classify_crops(
+                                [pil_page.crop(b) for b in clamped_boxes]
+                            )
+                            if engine_mode == "hybrid" and self.custom_cnn.is_ready()
+                            else None
+                        )
+
+                        for det_idx, (box_px, conf, cls_id) in enumerate(
+                            zip(clamped_boxes, conf_list, cls_list)
+                        ):
+                            label_raw = names[cls_id]
+                            category = RAW_TO_CATEGORY.get(label_raw, "Paragraph")
+                            final_conf = float(conf)
+
+                            if hybrid_preds is not None:
+                                c_pred = hybrid_preds[det_idx]
+                                c_prob_same = c_pred["probabilities"].get(category, 0.0)
+                                if c_pred["category"] == category:
+                                    final_conf = 0.75 * final_conf + 0.25 * float(c_pred["confidence"])
+                                elif final_conf < 0.45 and float(c_pred["confidence"]) > 0.75:
+                                    category = c_pred["category"]
+                                    label_raw = CATEGORY_TO_REPRESENTATIVE_RAW.get(category, label_raw)
+                                    final_conf = 0.50 * final_conf + 0.50 * float(c_pred["confidence"])
+                                else:
+                                    final_conf = 0.80 * final_conf + 0.20 * float(c_prob_same)
+
+                            x1, y1, x2, y2 = box_px
+                            raw_page_regions.append(
+                                {
+                                    "_det_idx": det_idx,
+                                    "label_raw": label_raw,
+                                    "category": category,
+                                    "confidence": round(final_conf, 4),
+                                    "bbox_px": [x1, y1, x2, y2],
+                                    "bbox_norm": [
+                                        round(x1 / width, 6),
+                                        round(y1 / height, 6),
+                                        round(x2 / width, 6),
+                                        round(y2 / height, 6),
+                                    ],
+                                }
+                            )
 
                 ordered_regions = self.sort_regions_reading_order(
                     raw_page_regions, page_width=width
@@ -273,8 +352,11 @@ class VisionEngine:
                 "processing_ms": round(elapsed_ms, 2),
                 "ms_per_page": round(elapsed_ms / page_count, 2),
                 "device": self.device,
+                "engine_used": engine_mode,
+                "pdf_path": str(canonical_pdf),
                 "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
+            db.delete_document(doc_id)
             db.insert_document_bundle(doc_meta, pages_meta, all_regions)
         finally:
             pdf_doc.close()

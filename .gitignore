@@ -8,16 +8,20 @@ __pycache__/
 # Node / Frontend
 frontend/node_modules/
 frontend/dist/
+frontend/tsconfig.tsbuildinfo
 
 # Runtime & Large ML Data / Weights
 data/
+/*.pt
 models/*.pt
+!models/custom_region_cnn.pt
 models/*.onnx
 ml/datasets/
 ml/runs/
 presentation/slide_renders/
 .superpowers/
 
-# OS / Editor
+# Secrets & OS
+.env
 .DS_Store
 *.swp

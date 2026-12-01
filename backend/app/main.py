@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+import logging
+import os
+import time
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -10,6 +13,12 @@ from backend.app.database import IndexDatabase
 from backend.app.routes.documents import router as documents_router
 from backend.app.routes.regions import router as regions_router
 from backend.app.vision_engine import VisionEngine
+
+logging.basicConfig(
+    level=getattr(logging, os.getenv("STUDYLENS_LOG_LEVEL", "INFO").upper(), logging.INFO),
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+logger = logging.getLogger("studylens")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -22,11 +31,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        logger.info(
+            "StudyLens API ready on device=%s (custom_cnn_ready=%s)",
+            vision_engine.device,
+            vision_engine.custom_cnn.is_ready(),
+        )
         yield
 
     app = FastAPI(
         title="StudyLens — Visual PDF Understanding & Indexing API",
-        version="1.0.0",
+        version="1.1.0",
         lifespan=lifespan,
     )
     app.state.settings = cfg
@@ -41,12 +55,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
+    @app.middleware("http")
+    async def timing_header_middleware(request: Request, call_next):
+        t0 = time.perf_counter()
+        response = await call_next(request)
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        response.headers["X-Process-Time-Ms"] = f"{elapsed_ms:.2f}"
+        return response
+
     @app.get("/api/health")
     def health() -> dict:
+        custom_ready = vision_engine.custom_cnn.is_ready()
+        engines = ["yolov8m"]
+        if custom_ready:
+            engines.extend(["custom_cnn", "hybrid"])
         return {
             "status": "ok",
             "device": vision_engine.device,
             "model": cfg.yolo_weights_filename,
+            "custom_cnn_model": "custom_region_cnn.pt",
+            "custom_cnn_ready": custom_ready,
+            "engines": engines,
             "categories": list(UI_CATEGORIES),
             "category_colors": CATEGORY_COLORS,
         }

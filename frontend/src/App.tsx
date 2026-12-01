@@ -4,10 +4,13 @@ import {
   fetchDocumentPage,
   fetchDocuments,
   fetchHealth,
+  inspectRegionCustomCnn,
+  reanalyzeDocumentWithEngine,
   searchDocumentRegions,
   seedSampleDocuments,
   uploadPdfDocument,
 } from "./api/client";
+import { CustomCnnModal } from "./components/CustomCnnModal";
 import { OutlineSidebar } from "./components/OutlineSidebar";
 import { PageVisionStage } from "./components/PageVisionStage";
 import { StatsModal } from "./components/StatsModal";
@@ -15,8 +18,10 @@ import { TopNav } from "./components/TopNav";
 import { VisualIndexPane } from "./components/VisualIndexPane";
 import {
   DEFAULT_CATEGORY_COLORS,
+  type CustomCnnExplanation,
   type DocumentDetail,
   type DocumentSummary,
+  type EngineMode,
   type PageDetail,
   type RegionItem,
 } from "./types";
@@ -36,6 +41,13 @@ export const App: React.FC = () => {
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
 
   const [isUploading, setIsUploading] = useState<boolean>(false);
+  const [engineMode, setEngineMode] = useState<EngineMode>("yolov8m");
+  const [customCnnReady, setCustomCnnReady] = useState<boolean>(true);
+  const [cnnModalOpen, setCnnModalOpen] = useState<boolean>(false);
+  const [cnnModalLoading, setCnnModalLoading] = useState<boolean>(false);
+  const [cnnModalRegion, setCnnModalRegion] = useState<RegionItem | null>(null);
+  const [cnnExplanation, setCnnExplanation] =
+    useState<CustomCnnExplanation | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [statsOpen, setStatsOpen] = useState<boolean>(false);
   const [device, setDevice] = useState<string>("cuda");
@@ -50,6 +62,7 @@ export const App: React.FC = () => {
         const health = await fetchHealth();
         if (!mounted) return;
         setDevice(health.device);
+        setCustomCnnReady(Boolean(health.custom_cnn_ready ?? true));
         if (health.category_colors) setCategoryColors(health.category_colors);
 
         let docs = await fetchDocuments(0.35);
@@ -85,6 +98,9 @@ export const App: React.FC = () => {
         ]);
         if (!mounted) return;
         setActiveDoc(detail);
+        if (detail.engine_used) {
+          setEngineMode(detail.engine_used);
+        }
         setDocuments(docs);
       } catch (err) {
         if (mounted) {
@@ -168,7 +184,7 @@ export const App: React.FC = () => {
       setIsUploading(true);
       setErrorBanner(null);
       try {
-        const uploaded = await uploadPdfDocument(file);
+        const uploaded = await uploadPdfDocument(file, engineMode);
         const docs = await fetchDocuments(minConf);
         setDocuments(docs);
         setActiveDocId(uploaded.id);
@@ -183,8 +199,60 @@ export const App: React.FC = () => {
         setIsUploading(false);
       }
     },
-    [minConf]
+    [minConf, engineMode]
   );
+
+  const handleChangeEngineMode = useCallback(
+    async (newMode: EngineMode) => {
+      setEngineMode(newMode);
+      if (!activeDocId) return;
+      setIsUploading(true);
+      setErrorBanner(null);
+      try {
+        const updated = await reanalyzeDocumentWithEngine(activeDocId, newMode);
+        const [docs, page, regRes] = await Promise.all([
+          fetchDocuments(minConf),
+          fetchDocumentPage(activeDocId, currentPageNum, 0.2),
+          searchDocumentRegions({
+            docId: activeDocId,
+            category: selectedCategory,
+            query: searchQuery,
+            minConf,
+          }),
+        ]);
+        setActiveDoc(updated);
+        setDocuments(docs);
+        setCurrentPage(page);
+        setRegions(regRes.regions);
+        setSelectedRegionId(null);
+      } catch (err) {
+        setErrorBanner(
+          err instanceof Error ? err.message : "Failed to switch CNN model."
+        );
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [activeDocId, minConf, currentPageNum, selectedCategory, searchQuery]
+  );
+
+  const handleInspectCustomCnn = useCallback(async (reg: RegionItem) => {
+    setCnnModalRegion(reg);
+    setCnnExplanation(null);
+    setCnnModalOpen(true);
+    setCnnModalLoading(true);
+    try {
+      const exp = await inspectRegionCustomCnn(reg.doc_id, reg.id);
+      setCnnExplanation(exp);
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error ? err.message : "Custom CNN inspection failed."
+      );
+      setCnnModalOpen(false);
+    } finally {
+      setCnnModalLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -212,6 +280,9 @@ export const App: React.FC = () => {
         onSelectDoc={handleSelectDoc}
         onUploadFile={handleUploadFile}
         isUploading={isUploading}
+        engineMode={engineMode}
+        onChangeEngineMode={handleChangeEngineMode}
+        customCnnReady={customCnnReady}
         minConf={minConf}
         onChangeMinConf={setMinConf}
         showBoxes={showBoxes}
@@ -260,6 +331,8 @@ export const App: React.FC = () => {
           onChangeSearch={setSearchQuery}
           selectedRegionId={selectedRegionId}
           onJumpToRegion={handleJumpToRegion}
+          onInspectCustomCnn={handleInspectCustomCnn}
+          customCnnReady={customCnnReady}
           categoryColors={categoryColors}
         />
       </div>
@@ -268,6 +341,14 @@ export const App: React.FC = () => {
         doc={activeDoc}
         open={statsOpen}
         onClose={() => setStatsOpen(false)}
+      />
+
+      <CustomCnnModal
+        open={cnnModalOpen}
+        loading={cnnModalLoading}
+        region={cnnModalRegion}
+        explanation={cnnExplanation}
+        onClose={() => setCnnModalOpen(false)}
       />
     </div>
   );

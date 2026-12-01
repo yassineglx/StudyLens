@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowUpRight, Search, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Flame, Search, Sparkles, X } from "lucide-react";
 import {
   ALL_CATEGORIES,
   DEFAULT_CATEGORY_COLORS,
@@ -16,6 +16,8 @@ interface VisualIndexPaneProps {
   onChangeSearch: (q: string) => void;
   selectedRegionId: string | null;
   onJumpToRegion: (region: RegionItem) => void;
+  onInspectCustomCnn: (region: RegionItem) => void;
+  customCnnReady: boolean;
   categoryColors: Record<string, string>;
 }
 
@@ -30,6 +32,8 @@ export const VisualIndexPane: React.FC<VisualIndexPaneProps> = ({
   onChangeSearch,
   selectedRegionId,
   onJumpToRegion,
+  onInspectCustomCnn,
+  customCnnReady,
   categoryColors,
 }) => {
   const colors = { ...DEFAULT_CATEGORY_COLORS, ...categoryColors };
@@ -157,15 +161,29 @@ export const VisualIndexPane: React.FC<VisualIndexPaneProps> = ({
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    aria-label={`Jump to Page ${reg.page_number}`}
-                    onClick={() => onJumpToRegion(reg)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 text-[11px] font-semibold transition cursor-pointer"
-                  >
-                    <span>Page {reg.page_number}</span>
-                    <ArrowUpRight className="w-3 h-3" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    {customCnnReady && (
+                      <button
+                        type="button"
+                        aria-label={`Inspect ${reg.id} with Custom CNN`}
+                        onClick={() => onInspectCustomCnn(reg)}
+                        title="Inspect crop with Custom 4-Block CNN + Grad-CAM"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[11px] font-semibold transition cursor-pointer"
+                      >
+                        <Flame className="w-3 h-3" />
+                        <span>CNN</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Jump to Page ${reg.page_number}`}
+                      onClick={() => onJumpToRegion(reg)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 text-[11px] font-semibold transition cursor-pointer"
+                    >
+                      <span>Page {reg.page_number}</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
 
                 {showVisualCrop && (

@@ -1,0 +1,290 @@
+{
+  "model_name": "StudyLensRegionCNN (4-Block Custom ConvNet From Scratch)",
+  "input_shape": [
+    224,
+    224,
+    3
+  ],
+  "num_classes": 7,
+  "categories": [
+    "Title",
+    "Paragraph",
+    "Table",
+    "Figure",
+    "List",
+    "Formula",
+    "Caption"
+  ],
+  "total_parameters": 422695,
+  "trainable_parameters": 422695,
+  "layer_breakdown": [
+    {
+      "stage": "Block 1",
+      "ops": "Conv2d(3\u219232, 3\u00d73) + BN + ReLU + MaxPool(2\u00d72)",
+      "out_shape": "112\u00d7112\u00d732",
+      "params": 928
+    },
+    {
+      "stage": "Block 2",
+      "ops": "Conv2d(32\u219264, 3\u00d73) + BN + ReLU + MaxPool(2\u00d72)",
+      "out_shape": "56\u00d756\u00d764",
+      "params": 18560
+    },
+    {
+      "stage": "Block 3",
+      "ops": "Conv2d(64\u2192128, 3\u00d73) + BN + ReLU + MaxPool(2\u00d72)",
+      "out_shape": "28\u00d728\u00d7128",
+      "params": 73984
+    },
+    {
+      "stage": "Block 4",
+      "ops": "Conv2d(128\u2192256, 3\u00d73) + BN + ReLU + MaxPool(2\u00d72)",
+      "out_shape": "14\u00d714\u00d7256",
+      "params": 295424
+    },
+    {
+      "stage": "Head",
+      "ops": "AdaptiveAvgPool(1\u00d71) + Dense(256\u2192128) + Dropout(0.3) + Dense(7)",
+      "out_shape": "7",
+      "params": 33800
+    }
+  ],
+  "train_samples": 2616,
+  "val_samples": 720,
+  "training_seconds": 87.63,
+  "ms_per_crop": 1.154,
+  "best_val_accuracy": 0.7514,
+  "macro_f1": 0.7432,
+  "weighted_f1": 0.7492,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.3257,
+      "train_acc": 0.5352,
+      "val_loss": 1.377,
+      "val_acc": 0.4556,
+      "lr": 0.00089
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.9655,
+      "train_acc": 0.6456,
+      "val_loss": 1.6374,
+      "val_acc": 0.4569,
+      "lr": 0.000862
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.8568,
+      "train_acc": 0.6942,
+      "val_loss": 0.9678,
+      "val_acc": 0.5944,
+      "lr": 0.000816
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.7711,
+      "train_acc": 0.7232,
+      "val_loss": 1.152,
+      "val_acc": 0.5903,
+      "lr": 0.000754
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.7313,
+      "train_acc": 0.7412,
+      "val_loss": 0.8684,
+      "val_acc": 0.6847,
+      "lr": 0.00068
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.6696,
+      "train_acc": 0.7569,
+      "val_loss": 1.1977,
+      "val_acc": 0.5333,
+      "lr": 0.000596
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.6375,
+      "train_acc": 0.7771,
+      "val_loss": 0.8205,
+      "val_acc": 0.7097,
+      "lr": 0.000506
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.6099,
+      "train_acc": 0.7894,
+      "val_loss": 0.8815,
+      "val_acc": 0.6236,
+      "lr": 0.000414
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.5618,
+      "train_acc": 0.8135,
+      "val_loss": 0.8066,
+      "val_acc": 0.6861,
+      "lr": 0.000324
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.5047,
+      "train_acc": 0.8299,
+      "val_loss": 0.7225,
+      "val_acc": 0.7306,
+      "lr": 0.00024
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.4686,
+      "train_acc": 0.8479,
+      "val_loss": 0.7616,
+      "val_acc": 0.7056,
+      "lr": 0.000166
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.4358,
+      "train_acc": 0.8597,
+      "val_loss": 0.9585,
+      "val_acc": 0.6042,
+      "lr": 0.000104
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.4248,
+      "train_acc": 0.8674,
+      "val_loss": 0.7267,
+      "val_acc": 0.7514,
+      "lr": 5.8e-05
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.3887,
+      "train_acc": 0.8826,
+      "val_loss": 0.7277,
+      "val_acc": 0.7,
+      "lr": 3e-05
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.3875,
+      "train_acc": 0.8731,
+      "val_loss": 0.7157,
+      "val_acc": 0.7069,
+      "lr": 2e-05
+    }
+  ],
+  "per_class": {
+    "Title": {
+      "precision": 0.7538,
+      "recall": 0.5904,
+      "f1": 0.6622,
+      "support": 83
+    },
+    "Paragraph": {
+      "precision": 0.7143,
+      "recall": 0.5,
+      "f1": 0.5882,
+      "support": 150
+    },
+    "Table": {
+      "precision": 0.9796,
+      "recall": 0.9057,
+      "f1": 0.9412,
+      "support": 53
+    },
+    "Figure": {
+      "precision": 0.9194,
+      "recall": 0.8906,
+      "f1": 0.9048,
+      "support": 64
+    },
+    "List": {
+      "precision": 0.7432,
+      "recall": 0.9067,
+      "f1": 0.8168,
+      "support": 150
+    },
+    "Formula": {
+      "precision": 0.908,
+      "recall": 0.9867,
+      "f1": 0.9457,
+      "support": 150
+    },
+    "Caption": {
+      "precision": 0.3011,
+      "recall": 0.4,
+      "f1": 0.3436,
+      "support": 70
+    }
+  },
+  "confusion_matrix": [
+    [
+      49,
+      6,
+      0,
+      1,
+      10,
+      2,
+      15
+    ],
+    [
+      3,
+      75,
+      0,
+      0,
+      21,
+      5,
+      46
+    ],
+    [
+      0,
+      0,
+      48,
+      0,
+      1,
+      3,
+      1
+    ],
+    [
+      3,
+      0,
+      1,
+      57,
+      0,
+      3,
+      0
+    ],
+    [
+      0,
+      10,
+      0,
+      0,
+      136,
+      1,
+      3
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      1,
+      148,
+      0
+    ],
+    [
+      10,
+      14,
+      0,
+      3,
+      14,
+      1,
+      28
+    ]
+  ]
+}

@@ -52,6 +52,7 @@ class DocumentSummaryOut(BaseModel):
     processing_ms: float
     ms_per_page: float
     device: str
+    engine_used: str = "yolov8m"
     created_at: str
     region_count: int
     category_counts: dict[str, int] = Field(default_factory=dict)

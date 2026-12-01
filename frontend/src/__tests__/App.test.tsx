@@ -102,6 +102,8 @@ describe("StudyLens Vision Explorer App", () => {
             status: "ok",
             device: "cuda",
             model: "yolov8m-doclaynet.pt",
+            custom_cnn_ready: true,
+            engines: ["yolov8m", "custom_cnn", "hybrid"],
             categories: ["Title", "Paragraph", "Table", "Figure", "List", "Formula", "Caption"],
             category_colors: {
               Title: "#4F46E5",
@@ -123,6 +125,39 @@ describe("StudyLens Vision Explorer App", () => {
       }
       if (url.includes("/pages/2")) {
         return new Response(JSON.stringify(mockPage2));
+      }
+      if (url.includes("/reanalyze")) {
+        const nextEngine = url.includes("engine=custom_cnn") ? "custom_cnn" : "yolov8m";
+        return new Response(
+          JSON.stringify({
+            ...mockDocDetail,
+            engine_used: nextEngine,
+          })
+        );
+      }
+      if (url.includes("/custom-cnn")) {
+        return new Response(
+          JSON.stringify({
+            region_id: "sample-01-p2-r0",
+            doc_id: "sample-01",
+            page_number: 2,
+            yolo_category: "Table",
+            yolo_confidence: 0.93,
+            model: "StudyLensRegionCNN (4-Block Custom ConvNet)",
+            predicted_category: "Table",
+            confidence: 0.87,
+            probabilities: {
+              Title: 0.02,
+              Paragraph: 0.04,
+              Table: 0.87,
+              Figure: 0.03,
+              List: 0.01,
+              Formula: 0.01,
+              Caption: 0.02,
+            },
+            gradcam_data_url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          })
+        );
       }
       if (url.includes("/regions")) {
         if (url.includes("category=Table")) {
@@ -160,5 +195,28 @@ describe("StudyLens Vision Explorer App", () => {
     await waitFor(() => {
       expect(screen.getByText(/Page 2 \/ 2/i)).toBeInTheDocument();
     });
+
+    // Click Custom CNN Grad-CAM inspection button on the Table card
+    const cnnBtn = screen.getByRole("button", {
+      name: /Inspect sample-01-p2-r0 with Custom CNN/i,
+    });
+    await user.click(cnnBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Custom 4-Block CNN Inspector & Grad-CAM/i)
+      ).toBeInTheDocument();
+      expect(screen.getByAltText(/Custom CNN Grad-CAM heatmap/i)).toBeInTheDocument();
+    });
+
+    // Close modal and switch active CNN model from YOLOv8m to Custom CNN and back
+    await user.click(screen.getByRole("button", { name: /Close Custom CNN Inspector/i }));
+    const engineSelect = screen.getByRole("combobox", {
+      name: /Select CNN Vision Engine/i,
+    });
+    await user.selectOptions(engineSelect, "custom_cnn");
+    expect((engineSelect as HTMLSelectElement).value).toBe("custom_cnn");
+    await user.selectOptions(engineSelect, "yolov8m");
+    expect((engineSelect as HTMLSelectElement).value).toBe("yolov8m");
   });
 });

@@ -1,0 +1,82 @@
+{
+  "dataset_source": "docling-project/DocLayNet-v1.1 (IBM Research Official Parquet)",
+  "full_benchmark_pages": 80863,
+  "train_pages": 800,
+  "test_pages": 200,
+  "classes": [
+    "Caption",
+    "Footnote",
+    "Formula",
+    "List-item",
+    "Page-footer",
+    "Page-header",
+    "Picture",
+    "Section-header",
+    "Table",
+    "Text",
+    "Title"
+  ],
+  "ui_categories": [
+    "Title",
+    "Paragraph",
+    "Table",
+    "Figure",
+    "List",
+    "Formula",
+    "Caption"
+  ],
+  "train_class_counts": {
+    "Caption": 190,
+    "Footnote": 46,
+    "Formula": 779,
+    "List-item": 609,
+    "Page-footer": 648,
+    "Page-header": 268,
+    "Picture": 370,
+    "Section-header": 913,
+    "Table": 271,
+    "Text": 3917,
+    "Title": 93
+  },
+  "test_class_counts": {
+    "Caption": 39,
+    "Footnote": 14,
+    "Formula": 306,
+    "List-item": 711,
+    "Page-footer": 149,
+    "Page-header": 86,
+    "Picture": 66,
+    "Section-header": 362,
+    "Table": 53,
+    "Text": 1513,
+    "Title": 20
+  },
+  "train_domain_counts": {
+    "financial_reports": 400,
+    "scientific_articles": 400
+  },
+  "test_domain_counts": {
+    "financial_reports": 46,
+    "scientific_articles": 107,
+    "government_tenders": 3,
+    "laws_and_regulations": 44
+  },
+  "train_crop_counts": {
+    "Title": 283,
+    "Paragraph": 550,
+    "Table": 271,
+    "Figure": 368,
+    "List": 333,
+    "Formula": 550,
+    "Caption": 261
+  },
+  "test_crop_counts": {
+    "Title": 83,
+    "Paragraph": 150,
+    "Table": 53,
+    "Figure": 64,
+    "List": 150,
+    "Formula": 150,
+    "Caption": 70
+  }
+}

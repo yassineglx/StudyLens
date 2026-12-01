@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 import shutil
 import uuid
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
@@ -38,6 +39,7 @@ def list_documents(
 async def upload_document(
     request: Request,
     file: UploadFile = File(...),
+    engine: str = Query(default="yolov8m", pattern="^(yolov8m|custom_cnn|hybrid)$"),
 ) -> dict:
     raw = await file.read()
     if len(raw) < 8 or not raw.startswith(b"%PDF-"):
@@ -65,7 +67,7 @@ async def upload_document(
 
     settings = request.app.state.settings
     db = request.app.state.db
-    engine = request.app.state.vision_engine
+    vision_engine = request.app.state.vision_engine
 
     doc_id = uuid.uuid4().hex[:12]
     safe_name = (file.filename or "uploaded.pdf").replace("/", "_")
@@ -73,11 +75,12 @@ async def upload_document(
     saved_pdf.write_bytes(raw)
 
     try:
-        return engine.process_pdf(
+        return vision_engine.process_pdf(
             pdf_path=saved_pdf,
             original_filename=safe_name,
             db=db,
             doc_id=doc_id,
+            engine_mode=engine,
         )
     except Exception as exc:
         saved_pdf.unlink(missing_ok=True)
@@ -88,6 +91,39 @@ async def upload_document(
             status_code=500,
             detail=f"Failed to index PDF document: {exc}",
         ) from exc
+
+
+@router.post("/{doc_id}/reanalyze", response_model=DocumentDetailOut)
+def reanalyze_document_with_engine(
+    doc_id: str,
+    request: Request,
+    engine: str = Query(default="yolov8m", pattern="^(yolov8m|custom_cnn|hybrid)$"),
+) -> dict:
+    settings = request.app.state.settings
+    db = request.app.state.db
+    vision_engine = request.app.state.vision_engine
+
+    source = db.get_document_source_info(doc_id)
+    if source is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    filename, stored_path = source
+    candidates = [
+        Path(stored_path) if stored_path else None,
+        settings.uploads_dir / f"{doc_id}.pdf",
+        settings.sample_pdfs_dir / filename,
+    ]
+    pdf_file = next((p for p in candidates if p is not None and p.exists()), None)
+    if pdf_file is None:
+        raise HTTPException(status_code=404, detail="Original PDF source file not found.")
+
+    return vision_engine.process_pdf(
+        pdf_path=pdf_file,
+        original_filename=filename,
+        db=db,
+        doc_id=doc_id,
+        engine_mode=engine,
+    )
 
 
 @router.get("/{doc_id}", response_model=DocumentDetailOut)

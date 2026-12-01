@@ -1,6 +1,8 @@
 import type {
+  CustomCnnExplanation,
   DocumentDetail,
   DocumentSummary,
+  EngineMode,
   HealthInfo,
   PageDetail,
   RegionSearchResponse,
@@ -35,14 +37,38 @@ export async function seedSampleDocuments(): Promise<DocumentSummary[]> {
   return checkJson<DocumentSummary[]>(res);
 }
 
-export async function uploadPdfDocument(file: File): Promise<DocumentDetail> {
+export async function uploadPdfDocument(
+  file: File,
+  engine: EngineMode = "yolov8m"
+): Promise<DocumentDetail> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/documents/upload", {
+  const res = await fetch(`/api/documents/upload?engine=${engine}`, {
     method: "POST",
     body: form,
   });
   return checkJson<DocumentDetail>(res);
+}
+
+export async function reanalyzeDocumentWithEngine(
+  docId: string,
+  engine: EngineMode
+): Promise<DocumentDetail> {
+  const res = await fetch(
+    `/api/documents/${docId}/reanalyze?engine=${engine}`,
+    { method: "POST" }
+  );
+  return checkJson<DocumentDetail>(res);
+}
+
+export async function inspectRegionCustomCnn(
+  docId: string,
+  regionId: string
+): Promise<CustomCnnExplanation> {
+  const res = await fetch(
+    `/api/documents/${docId}/regions/${regionId}/custom-cnn`
+  );
+  return checkJson<CustomCnnExplanation>(res);
 }
 
 export async function fetchDocumentDetail(

@@ -10,7 +10,7 @@ import {
   Loader2,
   SlidersHorizontal,
 } from "lucide-react";
-import type { DocumentDetail, DocumentSummary } from "../types";
+import type { DocumentDetail, DocumentSummary, EngineMode } from "../types";
 
 interface TopNavProps {
   documents: DocumentSummary[];
@@ -18,6 +18,9 @@ interface TopNavProps {
   onSelectDoc: (docId: string) => void;
   onUploadFile: (file: File) => void;
   isUploading: boolean;
+  engineMode: EngineMode;
+  onChangeEngineMode: (mode: EngineMode) => void;
+  customCnnReady: boolean;
   minConf: number;
   onChangeMinConf: (val: number) => void;
   showBoxes: boolean;
@@ -32,6 +35,9 @@ export const TopNav: React.FC<TopNavProps> = ({
   onSelectDoc,
   onUploadFile,
   isUploading,
+  engineMode,
+  onChangeEngineMode,
+  customCnnReady,
   minConf,
   onChangeMinConf,
   showBoxes,
@@ -84,6 +90,22 @@ export const TopNav: React.FC<TopNavProps> = ({
               {doc.title} ({doc.page_count}p)
             </option>
           ))}
+        </select>
+
+        <select
+          aria-label="Select CNN Vision Engine"
+          disabled={isUploading}
+          value={engineMode}
+          onChange={(e) => onChangeEngineMode(e.target.value as EngineMode)}
+          className="bg-slate-950 border border-indigo-500/40 rounded-lg px-2.5 py-1.5 text-xs text-indigo-200 font-semibold focus:outline-none focus:border-indigo-400 cursor-pointer"
+        >
+          <option value="yolov8m">★ YOLOv8m-DocLayNet (Best · 94% mAP)</option>
+          {customCnnReady && (
+            <option value="custom_cnn">Custom 4-Block CNN (Scratch · 75% Acc)</option>
+          )}
+          {customCnnReady && (
+            <option value="hybrid">Hybrid Dual-CNN Ensemble</option>
+          )}
         </select>
 
         <input

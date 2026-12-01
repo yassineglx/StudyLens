@@ -56,6 +56,7 @@ export interface DocumentSummary {
   processing_ms: number;
   ms_per_page: number;
   device: string;
+  engine_used?: EngineMode;
   created_at: string;
   region_count: number;
   category_counts: Record<string, number>;
@@ -73,10 +74,28 @@ export interface RegionSearchResponse {
   regions: RegionItem[];
 }
 
+export type EngineMode = "yolov8m" | "custom_cnn" | "hybrid";
+
+export interface CustomCnnExplanation {
+  region_id: string;
+  doc_id: string;
+  page_number: number;
+  yolo_category: string;
+  yolo_confidence: number;
+  model: string;
+  predicted_category: string;
+  confidence: number;
+  probabilities: Record<string, number>;
+  gradcam_data_url: string;
+}
+
 export interface HealthInfo {
   status: string;
   device: string;
   model: string;
+  custom_cnn_model?: string;
+  custom_cnn_ready?: boolean;
+  engines?: EngineMode[];
   categories: string[];
   category_colors: Record<string, string>;
 }
