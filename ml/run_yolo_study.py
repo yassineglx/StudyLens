@@ -12,7 +12,7 @@ from backend.app.config import DOCLAYNET_CLASSES, Settings
 from ml.download_weights import ensure_yolo_weights
 
 
-def run_yolo_experiments(ft_epochs: int = 12) -> tuple[dict, dict]:
+def run_yolo_experiments(ft_epochs: int = 12, skip_ft_if_exists: bool = False) -> tuple[dict, dict]:
     settings = Settings()
     ml_dir = settings.project_root / "ml"
     yolo_yaml = ml_dir / "datasets" / "doclaynet_yolo" / "doclaynet.yaml"
@@ -27,74 +27,78 @@ def run_yolo_experiments(ft_epochs: int = 12) -> tuple[dict, dict]:
 
     # 1. Local Transfer Learning: COCO-pretrained yolov8s.pt -> 800-page DocLayNet-v1.1 train split
     ft_json_path = artifacts_dir / "yolo_transfer_metrics.json"
-    print(
-        f"[yolo_study] Starting {ft_epochs}-epoch Transfer Learning (yolov8s.pt COCO -> DocLayNet 800p) on device={device}..."
-    )
-    t_ft0 = time.perf_counter()
-    base_weights = settings.models_dir / "yolov8s.pt"
-    ft_model = YOLO(str(base_weights) if base_weights.exists() else "yolov8s.pt")
-    ft_model.train(
-        data=str(yolo_yaml),
-        epochs=ft_epochs,
-        imgsz=896,
-        batch=4,
-        workers=2,
-        device=device,
-        project=str(runs_dir),
-        name="yolov8s_doclaynet_ft",
-        exist_ok=True,
-        pretrained=True,
-        optimizer="AdamW",
-        lr0=5e-4,
-        cos_lr=True,
-        seed=42,
-        plots=False,
-        verbose=True,
-    )
-    ft_seconds = time.perf_counter() - t_ft0
-
-    csv_path = runs_dir / "yolov8s_doclaynet_ft" / "results.csv"
-    df = pd.read_csv(csv_path)
-    df.columns = [c.strip() for c in df.columns]
-
-    ft_history: list[dict] = []
-    for _, row in df.iterrows():
-        ft_history.append(
-            {
-                "epoch": int(row["epoch"]),
-                "train_box_loss": round(float(row["train/box_loss"]), 4),
-                "train_cls_loss": round(float(row["train/cls_loss"]), 4),
-                "train_dfl_loss": round(float(row["train/dfl_loss"]), 4),
-                "val_box_loss": round(float(row["val/box_loss"]), 4),
-                "val_cls_loss": round(float(row["val/cls_loss"]), 4),
-                "precision": round(float(row["metrics/precision(B)"]), 4),
-                "recall": round(float(row["metrics/recall(B)"]), 4),
-                "map50": round(float(row["metrics/mAP50(B)"]), 4),
-                "map50_95": round(float(row["metrics/mAP50-95(B)"]), 4),
-            }
+    if skip_ft_if_exists and ft_json_path.exists():
+        ft_metrics = json.loads(ft_json_path.read_text(encoding="utf-8"))
+        print("[yolo_study] Reusing existing local YOLOv8s Transfer Learning metrics.")
+    else:
+        print(
+            f"[yolo_study] Starting {ft_epochs}-epoch Transfer Learning (yolov8s.pt COCO -> DocLayNet 800p) on device={device}..."
         )
+        t_ft0 = time.perf_counter()
+        base_weights = settings.models_dir / "yolov8s.pt"
+        ft_model = YOLO(str(base_weights) if base_weights.exists() else "yolov8s.pt")
+        ft_model.train(
+            data=str(yolo_yaml),
+            epochs=ft_epochs,
+            imgsz=896,
+            batch=4,
+            workers=2,
+            device=device,
+            project=str(runs_dir),
+            name="yolov8s_doclaynet_ft",
+            exist_ok=True,
+            pretrained=True,
+            optimizer="AdamW",
+            lr0=5e-4,
+            cos_lr=True,
+            seed=42,
+            plots=False,
+            verbose=True,
+        )
+        ft_seconds = time.perf_counter() - t_ft0
 
-    best_map50 = max(item["map50"] for item in ft_history)
-    best_map50_95 = max(item["map50_95"] for item in ft_history)
-    ft_params = sum(p.numel() for p in ft_model.model.parameters())
+        csv_path = runs_dir / "yolov8s_doclaynet_ft" / "results.csv"
+        df = pd.read_csv(csv_path)
+        df.columns = [c.strip() for c in df.columns]
 
-    ft_metrics = {
-        "model_name": "YOLOv8s Fine-Tuned Locally (COCO → DocLayNet-v1.1 800 pages)",
-        "base_checkpoint": "yolov8s.pt (COCO Pretrained)",
-        "train_pages": ds_summary["train_pages"],
-        "val_pages": ds_summary["test_pages"],
-        "imgsz": 896,
-        "batch_size": 4,
-        "parameters": int(ft_params),
-        "training_seconds": round(ft_seconds, 2),
-        "best_map50": round(best_map50, 4),
-        "best_map50_95": round(best_map50_95, 4),
-        "epochs": ft_history,
-    }
-    ft_json_path.write_text(json.dumps(ft_metrics, indent=2), encoding="utf-8")
-    print(
-        f"[yolo_study] Local YOLOv8s FT complete in {ft_seconds:.1f}s: best mAP@50={best_map50:.4f}"
-    )
+        ft_history: list[dict] = []
+        for _, row in df.iterrows():
+            ft_history.append(
+                {
+                    "epoch": int(row["epoch"]),
+                    "train_box_loss": round(float(row["train/box_loss"]), 4),
+                    "train_cls_loss": round(float(row["train/cls_loss"]), 4),
+                    "train_dfl_loss": round(float(row["train/dfl_loss"]), 4),
+                    "val_box_loss": round(float(row["val/box_loss"]), 4),
+                    "val_cls_loss": round(float(row["val/cls_loss"]), 4),
+                    "precision": round(float(row["metrics/precision(B)"]), 4),
+                    "recall": round(float(row["metrics/recall(B)"]), 4),
+                    "map50": round(float(row["metrics/mAP50(B)"]), 4),
+                    "map50_95": round(float(row["metrics/mAP50-95(B)"]), 4),
+                }
+            )
+
+        best_map50 = max(item["map50"] for item in ft_history)
+        best_map50_95 = max(item["map50_95"] for item in ft_history)
+        ft_params = sum(p.numel() for p in ft_model.model.parameters())
+
+        ft_metrics = {
+            "model_name": "YOLOv8s Fine-Tuned Locally (COCO → DocLayNet-v1.1 800 pages)",
+            "base_checkpoint": "yolov8s.pt (COCO Pretrained)",
+            "train_pages": ds_summary["train_pages"],
+            "val_pages": ds_summary["test_pages"],
+            "imgsz": 896,
+            "batch_size": 4,
+            "parameters": int(ft_params),
+            "training_seconds": round(ft_seconds, 2),
+            "best_map50": round(best_map50, 4),
+            "best_map50_95": round(best_map50_95, 4),
+            "epochs": ft_history,
+        }
+        ft_json_path.write_text(json.dumps(ft_metrics, indent=2), encoding="utf-8")
+        print(
+            f"[yolo_study] Local YOLOv8s FT complete in {ft_seconds:.1f}s: best mAP@50={best_map50:.4f}"
+        )
 
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
@@ -118,7 +122,7 @@ def run_yolo_experiments(ft_epochs: int = 12) -> tuple[dict, dict]:
         project=str(runs_dir),
         name="yolov8m_prod_eval",
         exist_ok=True,
-        plots=False,
+        plots=True,
         verbose=True,
     )
 
@@ -199,4 +203,6 @@ def run_yolo_experiments(ft_epochs: int = 12) -> tuple[dict, dict]:
 
 
 if __name__ == "__main__":
-    run_yolo_experiments()
+    import sys
+
+    run_yolo_experiments(skip_ft_if_exists="--eval-only" in sys.argv)

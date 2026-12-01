@@ -99,7 +99,7 @@ def build_research_paper_pdf(path: Path) -> Path:
     p1.insert_textbox(
         pymupdf.Rect(52, 104, 543, 174),
         (
-            "Abstract — Automatic understanding of visually rich PDF documents requires identifying "
+            "Abstract - Automatic understanding of visually rich PDF documents requires identifying "
             "structural layout regions before downstream retrieval or indexing. By rendering pages as RGB "
             "images and applying CSPDarknet feature pyramids (PAN-FPN), we localize titles, paragraphs, "
             "tables, figures, lists, and mathematical equations across heterogeneous layouts in real time."
@@ -116,7 +116,7 @@ def build_research_paper_pdf(path: Path) -> Path:
             "When extracting raw text streams from scientific articles, financial reports, or technical "
             "manuals, multi-column paragraphs interleave erroneously and tabular cells lose alignment.\n\n"
             "Treating each page as a 150 DPI raster image allows Convolutional Neural Networks (CNNs) to "
-            "exploit visual cues—whitespace margins, bold typography, grid borders, and graphic density—"
+            "exploit visual cues (whitespace margins, bold typography, grid borders, and graphic density) "
             "exactly as human readers perceive document structure."
         ),
         fontsize=9.8,
@@ -248,7 +248,7 @@ def build_research_paper_pdf(path: Path) -> Path:
     p3.insert_textbox(
         pymupdf.Rect(52, 520, 543, 640),
         (
-            "Conclusion — Combining multi-scale CNN visual segmentation with FTS5 indexing transforms "
+            "Conclusion - Combining multi-scale CNN visual segmentation with FTS5 indexing transforms "
             "static PDF files into structured, navigable visual knowledge bases suitable for academic "
             "research, engineering documentation, and enterprise compliance workflows."
         ),
@@ -269,7 +269,7 @@ def build_course_handbook_pdf(path: Path) -> Path:
     p1 = doc.new_page(width=595, height=842)
     p1.insert_text(
         (52, 68),
-        "EMSI 5IIR — Deep Learning for Computer Vision Handbook",
+        "EMSI 5IIR - Deep Learning for Computer Vision Handbook",
         fontsize=17.5,
         fontname="helv",
     )

@@ -62,7 +62,7 @@ def run_e2e_verification_and_screenshots() -> dict:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             context = browser.new_context(
-                viewport={"width": 1600, "height": 940},
+                viewport={"width": 1760, "height": 980},
                 device_scale_factor=1.5,
             )
             page = context.new_page()

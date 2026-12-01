@@ -54,6 +54,8 @@ def test_ml_json_metrics_and_french_figures_contract():
     assert 0.35 < yolo_prod["map50_95"] <= 1.0
     assert yolo_prod["ms_per_page"] > 0.0
     assert len(yolo_prod["per_class"]) == 11
+    diag_sum = sum(yolo_prod["confusion_matrix_11x11"][i][i] for i in range(11))
+    assert diag_sum > 500, f"Confusion matrix diagonal unexpectedly empty: {diag_sum}"
 
     for fig_name in REQUIRED_FIGURES:
         fig_path = FIGURES_DIR / fig_name

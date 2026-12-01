@@ -103,7 +103,7 @@ export const CustomCnnModal: React.FC<CustomCnnModalProps> = ({
 
             <div className="space-y-2">
               <div className="text-xs font-semibold text-slate-300">
-                7-Class Softmax Probability Distribution (`StudyLensRegionCNN`)
+                7-Class Softmax Probability Distribution (StudyLensRegionCNN)
               </div>
               <div className="grid grid-cols-1 gap-1.5">
                 {ALL_CATEGORIES.map((cat) => {

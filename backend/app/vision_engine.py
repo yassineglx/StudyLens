@@ -157,6 +157,12 @@ class VisionEngine:
         page_out_dir.mkdir(parents=True, exist_ok=True)
         crop_out_dir.mkdir(parents=True, exist_ok=True)
 
+        # Ensure chosen vision model is warmed up before measuring per-page latency
+        if engine_mode in {"yolov8m", "hybrid"}:
+            _ = self.model
+        if engine_mode in {"custom_cnn", "hybrid"}:
+            _ = self.custom_cnn.model
+
         t0 = time.perf_counter()
         pdf_doc = pymupdf.open(pdf_path)
         try:

@@ -57,22 +57,22 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   return (
     <header className="h-15 border-b border-slate-800 bg-slate-900/95 px-4 flex items-center justify-between gap-3 shrink-0">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 shrink-0">
             <Layers className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="shrink-0">
+            <div className="flex items-center gap-2 whitespace-nowrap">
               <span className="font-bold tracking-tight text-white text-base">
                 StudyLens
               </span>
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 whitespace-nowrap">
                 CNN Visual Indexer
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-none mt-0.5">
-              YOLOv8m-DocLayNet · Visual Layout Segmentation
+            <p className="text-[11px] text-slate-400 leading-none mt-0.5 whitespace-nowrap">
+              YOLOv8m-DocLayNet · Dual-CNN Engine
             </p>
           </div>
         </div>
@@ -83,7 +83,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           aria-label="Select indexed PDF document"
           value={activeDoc?.id ?? ""}
           onChange={(e) => onSelectDoc(e.target.value)}
-          className="bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-1.5 text-sm text-slate-100 max-w-xs truncate focus:outline-none focus:border-indigo-500"
+          className="bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 max-w-52 truncate focus:outline-none focus:border-indigo-500"
         >
           {documents.map((doc) => (
             <option key={doc.id} value={doc.id}>
@@ -97,7 +97,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           disabled={isUploading}
           value={engineMode}
           onChange={(e) => onChangeEngineMode(e.target.value as EngineMode)}
-          className="bg-slate-950 border border-indigo-500/40 rounded-lg px-2.5 py-1.5 text-xs text-indigo-200 font-semibold focus:outline-none focus:border-indigo-400 cursor-pointer"
+          className="bg-slate-950 border border-indigo-500/40 rounded-lg px-2.5 py-1.5 text-xs text-indigo-200 font-semibold max-w-56 truncate focus:outline-none focus:border-indigo-400 cursor-pointer"
         >
           <option value="yolov8m">★ YOLOv8m-DocLayNet (Best · 94% mAP)</option>
           {customCnnReady && (
@@ -120,7 +120,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           type="button"
           disabled={isUploading}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer"
         >
           {isUploading ? (
             <>
@@ -136,13 +136,12 @@ export const TopNav: React.FC<TopNavProps> = ({
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5 shrink-0">
         {activeDoc && (
-          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
-            <Cpu className="w-3.5 h-3.5" />
+          <div className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium whitespace-nowrap shrink-0">
+            <Cpu className="w-3.5 h-3.5 shrink-0" />
             <span>
-              {activeDoc.ms_per_page.toFixed(1)} ms/page ·{" "}
-              {device.toUpperCase()}
+              {activeDoc.ms_per_page.toFixed(1)} ms/p · {device.toUpperCase()}
             </span>
           </div>
         )}
