@@ -143,9 +143,12 @@ class IndexDatabase:
         doc_meta: dict[str, Any],
         pages: list[dict[str, Any]],
         regions: list[dict[str, Any]],
+        replace: bool = False,
     ) -> str:
         doc_id = doc_meta["id"]
         with self._connect() as conn:
+            if replace:
+                conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
             conn.execute(
                 """
                 INSERT INTO documents (

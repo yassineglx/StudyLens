@@ -178,3 +178,23 @@ def test_delete_document_cleans_fts_and_tables(tmp_path: Path):
     assert db.get_document("doc-001") is None
     assert db.search_regions(query="YOLOv8m", min_conf=0.20) == []
     assert db.delete_document("doc-001") is False
+
+
+def test_atomic_replace_document_bundle_rolls_back_on_error(tmp_path: Path):
+    import sqlite3
+    from backend.app.database import IndexDatabase
+
+    db = IndexDatabase(tmp_path / "studylens.db")
+    db.init_schema()
+    doc_meta, pages, regions = _sample_bundle()
+    db.insert_document_bundle(doc_meta, pages, regions)
+
+    # Attempt atomic replacement with invalid region (missing required 'id' -> raises KeyError/sqlite3.Error)
+    bad_regions = [{"doc_id": "doc-001"}]
+    with pytest.raises((KeyError, sqlite3.Error)):
+        db.insert_document_bundle(doc_meta, pages, bad_regions, replace=True)
+
+    # Original document and regions must remain intact after rollback
+    kept = db.get_document("doc-001", min_conf=0.0)
+    assert kept is not None
+    assert kept["region_count"] == 5

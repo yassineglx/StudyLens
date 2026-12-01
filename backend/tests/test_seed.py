@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from fastapi.testclient import TestClient
 
@@ -38,6 +39,15 @@ def test_seed_sample_documents_idempotent_and_rich(tmp_path: Path):
         assert resp2.status_code == 200
         docs2 = client.get("/api/documents?min_conf=0.25").json()
         assert len(docs2) == len(docs1)
+
+        # Concurrent seed calls (e.g., React StrictMode double mount) must not fail or duplicate
+        db_fresh = app.state.db
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(client.post, "/api/documents/seed-samples")
+            f2 = pool.submit(client.post, "/api/documents/seed-samples")
+            assert f1.result().status_code == 200
+            assert f2.result().status_code == 200
+        assert len(db_fresh.list_documents(0.0)) == len(docs1)
 
         # Direct helper call also stays idempotent
         seeded_ids = seed_sample_documents(

@@ -160,10 +160,9 @@ class VisionEngine:
 
         page_out_dir = self.settings.pages_dir / doc_id
         crop_out_dir = self.settings.crops_dir / doc_id
-        shutil.rmtree(page_out_dir, ignore_errors=True)
-        shutil.rmtree(crop_out_dir, ignore_errors=True)
         page_out_dir.mkdir(parents=True, exist_ok=True)
         crop_out_dir.mkdir(parents=True, exist_ok=True)
+        old_crops = set(crop_out_dir.glob("*.png"))
 
         # Ensure chosen vision model is warmed up before measuring per-page latency
         if engine_mode in {"yolov8m", "hybrid"}:
@@ -373,8 +372,9 @@ class VisionEngine:
                 "pdf_path": str(canonical_pdf),
                 "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
-            db.delete_document(doc_id)
-            db.insert_document_bundle(doc_meta, pages_meta, all_regions)
+            db.insert_document_bundle(doc_meta, pages_meta, all_regions, replace=True)
+            for old_crop in old_crops:
+                old_crop.unlink(missing_ok=True)
         finally:
             pdf_doc.close()
 

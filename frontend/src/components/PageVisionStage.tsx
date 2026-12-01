@@ -136,7 +136,8 @@ export const PageVisionStage: React.FC<PageVisionStageProps> = ({
                 const isHovered = reg.id === hoveredId;
 
                 const labelText = `${reg.category} ${Math.round(reg.confidence * 100)}%`;
-                const pillWidth = Math.min(w, Math.max(135, labelText.length * 12));
+                const pillWidth = Math.min(page.width, Math.max(128, labelText.length * 10));
+                const pillX = Math.min(x1, Math.max(0, page.width - pillWidth));
                 const pillY = y1 >= 28 ? y1 - 26 : y1 + 2;
 
                 return (
@@ -173,7 +174,7 @@ export const PageVisionStage: React.FC<PageVisionStageProps> = ({
                       />
                     )}
                     <rect
-                      x={x1}
+                      x={pillX}
                       y={pillY}
                       width={pillWidth}
                       height={24}
@@ -181,10 +182,10 @@ export const PageVisionStage: React.FC<PageVisionStageProps> = ({
                       rx={4}
                     />
                     <text
-                      x={x1 + 7}
+                      x={pillX + 7}
                       y={pillY + 17}
                       fill="#FFFFFF"
-                      fontSize="15"
+                      fontSize="14"
                       fontWeight="700"
                       fontFamily="system-ui, -apple-system, sans-serif"
                     >

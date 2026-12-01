@@ -232,6 +232,28 @@ def test_end_to_end_upload_search_ocr_and_export(tmp_path: Path):
             )
         assert up_scan.status_code == 200
         assert up_scan.json()["filename"] == "passwd_scanned.pdf"
+
+        # Blank page PDF (0 detections) across all 3 engines should never fail
+        blank_pdf = tmp_path / "blank.pdf"
+        bdoc = fitz.open()
+        bdoc.new_page(width=595, height=842)
+        bdoc.save(blank_pdf)
+        bdoc.close()
+
+        (settings.models_dir / "custom_region_cnn.pt").symlink_to(
+            Path(__file__).resolve().parents[2] / "models" / "custom_region_cnn.pt"
+        )
+        with blank_pdf.open("rb") as bfh:
+            r_blank = client.post(
+                "/api/documents/upload?engine=yolov8m",
+                files={"file": ("blank.pdf", bfh, "application/pdf")},
+            )
+        assert r_blank.status_code == 200, r_blank.text
+        blank_id = r_blank.json()["id"]
+        assert r_blank.json()["page_count"] == 1
+        for eng in ("custom_cnn", "hybrid", "yolov8m"):
+            r_sw = client.post(f"/api/documents/{blank_id}/reanalyze?engine={eng}")
+            assert r_sw.status_code == 200, r_sw.text
         scan_id = up_scan.json()["id"]
         ocr_hits = client.get(
             f"/api/documents/{scan_id}/regions",
