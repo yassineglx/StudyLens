@@ -11,8 +11,18 @@ from backend.app.schemas import (
     DocumentSummaryOut,
     PageDetailOut,
 )
+from backend.app.seed import seed_sample_documents
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
+
+
+@router.post("/seed-samples", response_model=list[DocumentSummaryOut])
+def seed_samples(request: Request) -> list[dict]:
+    settings = request.app.state.settings
+    db = request.app.state.db
+    engine = request.app.state.vision_engine
+    seed_sample_documents(settings=settings, db=db, engine=engine)
+    return db.list_documents(min_conf=settings.default_ui_conf)
 
 
 @router.get("", response_model=list[DocumentSummaryOut])
