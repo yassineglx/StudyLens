@@ -1,0 +1,23 @@
+# Python & Environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Runtime & Large ML Data / Weights
+data/
+models/*.pt
+models/*.onnx
+ml/datasets/
+ml/runs/
+presentation/slide_renders/
+.superpowers/
+
+# OS / Editor
+.DS_Store
+*.swp
