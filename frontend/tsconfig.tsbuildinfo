@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/types.ts","./src/__tests__/App.test.tsx","./src/__tests__/setup.ts","./src/api/client.ts","./src/components/OutlineSidebar.tsx","./src/components/PageVisionStage.tsx","./src/components/StatsModal.tsx","./src/components/TopNav.tsx","./src/components/VisualIndexPane.tsx"],"version":"5.9.3"}

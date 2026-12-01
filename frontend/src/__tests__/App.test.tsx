@@ -1,0 +1,164 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import App from "../App";
+
+const mockDocs = [
+  {
+    id: "sample-01",
+    filename: "DocLayNet_Benchmark_Overview.pdf",
+    title: "Multi-Scale Convolutional Layout Analysis on DocLayNet",
+    page_count: 2,
+    processing_ms: 44.8,
+    ms_per_page: 22.4,
+    device: "cuda",
+    created_at: "2026-12-01T00:00:00Z",
+    region_count: 4,
+    category_counts: { Title: 1, Paragraph: 1, Table: 1, Figure: 1 },
+    thumbnail_url: "/static/pages/sample-01/page_1.png",
+  },
+];
+
+const mockDocDetail = {
+  ...mockDocs[0],
+  pages: [
+    { page_number: 1, width: 1240, height: 1754, image_url: "/static/pages/sample-01/page_1.png", region_count: 2 },
+    { page_number: 2, width: 1240, height: 1754, image_url: "/static/pages/sample-01/page_2.png", region_count: 2 },
+  ],
+  outline: [
+    {
+      region_id: "sample-01-p1-r0",
+      page_number: 1,
+      label_raw: "Title",
+      confidence: 0.96,
+      text: "Multi-Scale Convolutional Layout Analysis on DocLayNet",
+      bbox_norm: [0.08, 0.05, 0.92, 0.12],
+    },
+  ],
+  raw_label_counts: { Title: 1, Text: 1, Table: 1, Picture: 1 },
+};
+
+const mockPage1 = {
+  doc_id: "sample-01",
+  page_number: 1,
+  width: 1240,
+  height: 1754,
+  image_url: "/static/pages/sample-01/page_1.png",
+  regions: [
+    {
+      id: "sample-01-p1-r0",
+      doc_id: "sample-01",
+      page_number: 1,
+      reading_order: 0,
+      label_raw: "Title",
+      category: "Title",
+      confidence: 0.96,
+      bbox_px: [100, 80, 1140, 190],
+      bbox_norm: [0.08, 0.05, 0.92, 0.12],
+      text_content: "Multi-Scale Convolutional Layout Analysis on DocLayNet",
+      crop_url: "/static/crops/sample-01/p1_r0.png",
+      ocr_used: false,
+    },
+  ],
+};
+
+const mockPage2 = {
+  doc_id: "sample-01",
+  page_number: 2,
+  width: 1240,
+  height: 1754,
+  image_url: "/static/pages/sample-01/page_2.png",
+  regions: [
+    {
+      id: "sample-01-p2-r0",
+      doc_id: "sample-01",
+      page_number: 2,
+      reading_order: 0,
+      label_raw: "Table",
+      category: "Table",
+      confidence: 0.93,
+      bbox_px: [100, 180, 1140, 520],
+      bbox_norm: [0.08, 0.10, 0.92, 0.30],
+      text_content: "YOLOv8m-DocLayNet 85.4% mAP@50 22.4 ms",
+      crop_url: "/static/crops/sample-01/p2_r0.png",
+      ocr_used: false,
+    },
+  ],
+};
+
+const mockAllRegions = {
+  total: 2,
+  regions: [mockPage1.regions[0], mockPage2.regions[0]],
+};
+
+describe("StudyLens Vision Explorer App", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/api/health")) {
+        return new Response(
+          JSON.stringify({
+            status: "ok",
+            device: "cuda",
+            model: "yolov8m-doclaynet.pt",
+            categories: ["Title", "Paragraph", "Table", "Figure", "List", "Formula", "Caption"],
+            category_colors: {
+              Title: "#4F46E5",
+              Paragraph: "#2563EB",
+              Table: "#059669",
+              Figure: "#D97706",
+              List: "#7C3AED",
+              Formula: "#E11D48",
+              Caption: "#0891B2",
+            },
+          })
+        );
+      }
+      if (url.match(/\/api\/documents(\?.*)?$/)) {
+        return new Response(JSON.stringify(mockDocs));
+      }
+      if (url.includes("/pages/1")) {
+        return new Response(JSON.stringify(mockPage1));
+      }
+      if (url.includes("/pages/2")) {
+        return new Response(JSON.stringify(mockPage2));
+      }
+      if (url.includes("/regions")) {
+        if (url.includes("category=Table")) {
+          return new Response(JSON.stringify({ total: 1, regions: [mockPage2.regions[0]] }));
+        }
+        return new Response(JSON.stringify(mockAllRegions));
+      }
+      if (url.includes("/api/documents/sample-01")) {
+        return new Response(JSON.stringify(mockDocDetail));
+      }
+      return new Response(JSON.stringify({}));
+    });
+  });
+
+  it("loads indexed document, filters by Table content type, and jumps directly to Page 2", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText(/Multi-Scale Convolutional Layout Analysis/i).length).toBeGreaterThan(0);
+    });
+
+    // Click the Table category filter chip
+    const tableFilterBtn = screen.getByRole("button", { name: /Filter Table/i });
+    await user.click(tableFilterBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/YOLOv8m-DocLayNet 85.4%/i)).toBeInTheDocument();
+    });
+
+    // Click Jump to Page 2 on the Table visual card
+    const jumpBtn = screen.getByRole("button", { name: /Jump to Page 2/i });
+    await user.click(jumpBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Page 2 \/ 2/i)).toBeInTheDocument();
+    });
+  });
+});
