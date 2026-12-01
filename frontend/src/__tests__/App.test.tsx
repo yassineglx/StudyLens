@@ -46,6 +46,14 @@ const mockDocDetail = {
       text: "Multi-Scale Convolutional Layout Analysis on DocLayNet",
       bbox_norm: [0.08, 0.05, 0.92, 0.12],
     },
+    {
+      region_id: "sample-01-p1-r1",
+      page_number: 1,
+      label_raw: "Section-header",
+      confidence: 0.91,
+      text: "1. Introduction",
+      bbox_norm: [0.08, 0.22, 0.45, 0.25],
+    },
   ],
   raw_label_counts: { Title: 1, Text: 1, Table: 1, Picture: 1 },
 };
@@ -303,7 +311,25 @@ describe("StudyLens Vision Explorer App", () => {
     await user.click(boxesSwitch);
     expect(screen.getByTestId("cnn-svg-overlay")).toBeInTheDocument();
 
-    // Switch OutlineSidebar from Outline to Pages tab
+    // Switch OutlineSidebar from Outline to Pages tab and back
+    expect(screen.getByText(/Document Outline/i)).toBeInTheDocument();
+    expect(screen.getAllByText("p.1").length).toBe(2);
+
+    // Click second outline item on Page 1 and verify single active highlight
+    const introBtn = screen.getByRole("button", { name: /1\. Introduction/i });
+    await user.click(introBtn);
+    expect(introBtn.className).toContain("bg-[#4F46E5]/12");
+
+    // Click Table in the docked Composition micro-legend to filter right panel
+    const compTableBtn = screen.getByRole("button", {
+      name: /Toggle Table composition filter/i,
+    });
+    expect(compTableBtn).toHaveAttribute("aria-pressed", "false");
+    await user.click(compTableBtn);
+    expect(compTableBtn).toHaveAttribute("aria-pressed", "true");
+    await user.click(compTableBtn);
+    expect(compTableBtn).toHaveAttribute("aria-pressed", "false");
+
     await user.click(screen.getByRole("button", { name: /^Pages$/i }));
     expect(screen.getAllByText(/2 regions/i).length).toBeGreaterThan(0);
 

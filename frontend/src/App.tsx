@@ -324,6 +324,11 @@ export const App: React.FC = () => {
           doc={activeDoc}
           currentPage={currentPageNum}
           selectedRegionId={selectedRegionId}
+          minConf={minConf}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          engineMode={engineMode}
+          categoryColors={categoryColors}
           onJumpToPage={handleJumpToPage}
         />
 
