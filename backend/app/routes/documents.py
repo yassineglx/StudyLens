@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import shutil
+import uuid
+from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import PlainTextResponse
+import pymupdf
+
+from backend.app.schemas import (
+    DocumentDetailOut,
+    DocumentSummaryOut,
+    PageDetailOut,
+)
+
+router = APIRouter(prefix="/api/documents", tags=["documents"])
+
+
+@router.get("", response_model=list[DocumentSummaryOut])
+def list_documents(
+    request: Request,
+    min_conf: float = Query(default=0.35, ge=0.0, le=1.0),
+) -> list[dict]:
+    db = request.app.state.db
+    return db.list_documents(min_conf=min_conf)
+
+
+@router.post("/upload", response_model=DocumentDetailOut)
+async def upload_document(
+    request: Request,
+    file: UploadFile = File(...),
+) -> dict:
+    raw = await file.read()
+    if len(raw) < 8 or not raw.startswith(b"%PDF-"):
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded file is empty or is not a valid PDF document.",
+        )
+
+    try:
+        probe = pymupdf.open(stream=raw, filetype="pdf")
+        if probe.needs_pass or probe.page_count < 1:
+            probe.close()
+            raise HTTPException(
+                status_code=400,
+                detail="Encrypted or zero-page PDF documents are not supported.",
+            )
+        probe.close()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Could not parse PDF document: {exc}",
+        ) from exc
+
+    settings = request.app.state.settings
+    db = request.app.state.db
+    engine = request.app.state.vision_engine
+
+    doc_id = uuid.uuid4().hex[:12]
+    safe_name = (file.filename or "uploaded.pdf").replace("/", "_")
+    saved_pdf = settings.uploads_dir / f"{doc_id}_{safe_name}"
+    saved_pdf.write_bytes(raw)
+
+    try:
+        return engine.process_pdf(
+            pdf_path=saved_pdf,
+            original_filename=safe_name,
+            db=db,
+            doc_id=doc_id,
+        )
+    except Exception as exc:
+        saved_pdf.unlink(missing_ok=True)
+        shutil.rmtree(settings.pages_dir / doc_id, ignore_errors=True)
+        shutil.rmtree(settings.crops_dir / doc_id, ignore_errors=True)
+        db.delete_document(doc_id)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to index PDF document: {exc}",
+        ) from exc
+
+
+@router.get("/{doc_id}", response_model=DocumentDetailOut)
+def get_document(
+    doc_id: str,
+    request: Request,
+    min_conf: float = Query(default=0.35, ge=0.0, le=1.0),
+) -> dict:
+    doc = request.app.state.db.get_document(doc_id, min_conf=min_conf)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    return doc
+
+
+@router.get("/{doc_id}/pages/{page_num}", response_model=PageDetailOut)
+def get_document_page(
+    doc_id: str,
+    page_num: int,
+    request: Request,
+    min_conf: float = Query(default=0.20, ge=0.0, le=1.0),
+) -> dict:
+    page = request.app.state.db.get_page(doc_id, page_num, min_conf=min_conf)
+    if page is None:
+        raise HTTPException(status_code=404, detail="Page not found.")
+    return page
+
+
+@router.get("/{doc_id}/export")
+def export_document_index(
+    doc_id: str,
+    request: Request,
+    format: str = Query(default="json", pattern="^(json|markdown)$"),
+    min_conf: float = Query(default=0.35, ge=0.0, le=1.0),
+):
+    db = request.app.state.db
+    doc = db.get_document(doc_id, min_conf=min_conf)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    regions = db.search_regions(doc_id=doc_id, min_conf=min_conf, limit=5000)
+
+    if format == "json":
+        return {"document": doc, "regions": regions}
+
+    md_lines = [
+        f"# Visual Index — {doc['title']}",
+        "",
+        f"- **File:** `{doc['filename']}`",
+        f"- **Pages:** {doc['page_count']}",
+        f"- **Indexed Regions (>= {min_conf:.2f}):** {len(regions)}",
+        f"- **Inference Speed:** {doc['ms_per_page']:.1f} ms/page ({doc['device']})",
+        "",
+        "## Indexed Regions",
+        "",
+    ]
+    for r in regions:
+        snippet = r["text_content"].strip() or "_[Visual / Non-textual region]_"
+        md_lines.append(
+            f"### Page {r['page_number']} · {r['category']} (`{r['label_raw']}`, conf {r['confidence']:.2f})"
+        )
+        md_lines.append(snippet)
+        md_lines.append("")
+
+    return PlainTextResponse("\n".join(md_lines), media_type="text/markdown")
+
+
+@router.delete("/{doc_id}")
+def delete_document(doc_id: str, request: Request) -> dict:
+    settings = request.app.state.settings
+    deleted = request.app.state.db.delete_document(doc_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Document not found.")
+    shutil.rmtree(settings.pages_dir / doc_id, ignore_errors=True)
+    shutil.rmtree(settings.crops_dir / doc_id, ignore_errors=True)
+    for f in settings.uploads_dir.glob(f"{doc_id}_*"):
+        f.unlink(missing_ok=True)
+    return {"deleted": True, "id": doc_id}
