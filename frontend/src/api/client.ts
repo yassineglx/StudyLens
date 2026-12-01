@@ -95,6 +95,7 @@ export async function searchDocumentRegions(params: {
   category?: string;
   query?: string;
   minConf: number;
+  limit?: number;
 }): Promise<RegionSearchResponse> {
   const qs = new URLSearchParams();
   qs.set("min_conf", params.minConf.toFixed(2));
@@ -103,6 +104,9 @@ export async function searchDocumentRegions(params: {
   }
   if (params.query && params.query.trim()) {
     qs.set("q", params.query.trim());
+  }
+  if (params.limit !== undefined) {
+    qs.set("limit", String(params.limit));
   }
   const res = await fetch(`/api/documents/${params.docId}/regions?${qs.toString()}`);
   return checkJson<RegionSearchResponse>(res);

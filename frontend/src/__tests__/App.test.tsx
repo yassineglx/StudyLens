@@ -22,8 +22,20 @@ const mockDocs = [
 const mockDocDetail = {
   ...mockDocs[0],
   pages: [
-    { page_number: 1, width: 1240, height: 1754, image_url: "/static/pages/sample-01/page_1.png", region_count: 2 },
-    { page_number: 2, width: 1240, height: 1754, image_url: "/static/pages/sample-01/page_2.png", region_count: 2 },
+    {
+      page_number: 1,
+      width: 1240,
+      height: 1754,
+      image_url: "/static/pages/sample-01/page_1.png",
+      region_count: 2,
+    },
+    {
+      page_number: 2,
+      width: 1240,
+      height: 1754,
+      image_url: "/static/pages/sample-01/page_2.png",
+      region_count: 2,
+    },
   ],
   outline: [
     {
@@ -78,10 +90,10 @@ const mockPage2 = {
       category: "Table",
       confidence: 0.93,
       bbox_px: [100, 180, 1140, 520],
-      bbox_norm: [0.08, 0.10, 0.92, 0.30],
+      bbox_norm: [0.08, 0.1, 0.92, 0.3],
       text_content: "YOLOv8m-DocLayNet 85.4% mAP@50 22.4 ms",
       crop_url: "/static/crops/sample-01/p2_r0.png",
-      ocr_used: false,
+      ocr_used: true,
     },
   ],
 };
@@ -94,93 +106,111 @@ const mockAllRegions = {
 describe("StudyLens Vision Explorer App", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL) => {
-      const url = typeof input === "string" ? input : input.toString();
-      if (url.includes("/api/health")) {
-        return new Response(
-          JSON.stringify({
-            status: "ok",
-            device: "cuda",
-            model: "yolov8m-doclaynet.pt",
-            custom_cnn_ready: true,
-            engines: ["yolov8m", "custom_cnn", "hybrid"],
-            categories: ["Title", "Paragraph", "Table", "Figure", "List", "Formula", "Caption"],
-            category_colors: {
-              Title: "#4F46E5",
-              Paragraph: "#2563EB",
-              Table: "#059669",
-              Figure: "#D97706",
-              List: "#7C3AED",
-              Formula: "#E11D48",
-              Caption: "#0891B2",
-            },
-          })
-        );
-      }
-      if (url.match(/\/api\/documents(\?.*)?$/)) {
-        return new Response(JSON.stringify(mockDocs));
-      }
-      if (url.includes("/pages/1")) {
-        return new Response(JSON.stringify(mockPage1));
-      }
-      if (url.includes("/pages/2")) {
-        return new Response(JSON.stringify(mockPage2));
-      }
-      if (url.includes("/reanalyze")) {
-        const nextEngine = url.includes("engine=custom_cnn") ? "custom_cnn" : "yolov8m";
-        return new Response(
-          JSON.stringify({
-            ...mockDocDetail,
-            engine_used: nextEngine,
-          })
-        );
-      }
-      if (url.includes("/custom-cnn")) {
-        return new Response(
-          JSON.stringify({
-            region_id: "sample-01-p2-r0",
-            doc_id: "sample-01",
-            page_number: 2,
-            stored_engine: "custom_cnn",
-            stored_category: "Table",
-            stored_confidence: 0.93,
-            yolo_category: "Table",
-            yolo_confidence: 0.93,
-            model: "StudyLensRegionCNN (4-Block Custom ConvNet)",
-            predicted_category: "Table",
-            confidence: 0.87,
-            probabilities: {
-              Title: 0.02,
-              Paragraph: 0.04,
-              Table: 0.87,
-              Figure: 0.03,
-              List: 0.01,
-              Formula: 0.01,
-              Caption: 0.02,
-            },
-            gradcam_data_url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-          })
-        );
-      }
-      if (url.includes("/regions")) {
-        if (url.includes("category=Table")) {
-          return new Response(JSON.stringify({ total: 1, regions: [mockPage2.regions[0]] }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async (input: RequestInfo | URL) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.includes("/api/health")) {
+          return new Response(
+            JSON.stringify({
+              status: "ok",
+              device: "cuda",
+              model: "yolov8m-doclaynet.pt",
+              custom_cnn_ready: true,
+              engines: ["yolov8m", "custom_cnn", "hybrid"],
+              categories: [
+                "Title",
+                "Paragraph",
+                "Table",
+                "Figure",
+                "List",
+                "Formula",
+                "Caption",
+              ],
+              category_colors: {
+                Title: "#4F46E5",
+                Paragraph: "#2563EB",
+                Table: "#059669",
+                Figure: "#D97706",
+                List: "#7C3AED",
+                Formula: "#E11D48",
+                Caption: "#0891B2",
+              },
+            })
+          );
         }
-        return new Response(JSON.stringify(mockAllRegions));
+        if (url.match(/\/api\/documents(\?.*)?$/)) {
+          return new Response(JSON.stringify(mockDocs));
+        }
+        if (url.includes("/pages/1")) {
+          return new Response(JSON.stringify(mockPage1));
+        }
+        if (url.includes("/pages/2")) {
+          return new Response(JSON.stringify(mockPage2));
+        }
+        if (url.includes("/reanalyze")) {
+          const nextEngine = url.includes("engine=custom_cnn")
+            ? "custom_cnn"
+            : "yolov8m";
+          return new Response(
+            JSON.stringify({
+              ...mockDocDetail,
+              engine_used: nextEngine,
+            })
+          );
+        }
+        if (url.includes("/custom-cnn")) {
+          return new Response(
+            JSON.stringify({
+              region_id: "sample-01-p2-r0",
+              doc_id: "sample-01",
+              page_number: 2,
+              stored_engine: "custom_cnn",
+              stored_category: "Table",
+              stored_confidence: 0.93,
+              yolo_category: "Table",
+              yolo_confidence: 0.93,
+              model: "StudyLensRegionCNN (4-Block Custom ConvNet)",
+              predicted_category: "Table",
+              confidence: 0.87,
+              probabilities: {
+                Title: 0.02,
+                Paragraph: 0.04,
+                Table: 0.87,
+                Figure: 0.03,
+                List: 0.01,
+                Formula: 0.01,
+                Caption: 0.02,
+              },
+              gradcam_data_url:
+                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+            })
+          );
+        }
+        if (url.includes("/regions")) {
+          if (url.includes("category=Table")) {
+            return new Response(
+              JSON.stringify({ total: 1, regions: [mockPage2.regions[0]] })
+            );
+          }
+          return new Response(JSON.stringify(mockAllRegions));
+        }
+        if (url.includes("/api/documents/sample-01")) {
+          return new Response(JSON.stringify(mockDocDetail));
+        }
+        return new Response(JSON.stringify({}));
       }
-      if (url.includes("/api/documents/sample-01")) {
-        return new Response(JSON.stringify(mockDocDetail));
-      }
-      return new Response(JSON.stringify({}));
-    });
+    );
   });
 
-  it("loads indexed document, filters by Table content type, and jumps directly to Page 2", async () => {
+  it("loads indexed document, filters by Table content type, jumps to Page 2, and opens Grad-CAM & Analytics modals", async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getAllByText(/Multi-Scale Convolutional Layout Analysis/i).length).toBeGreaterThan(0);
+      expect(
+        screen.getAllByText(/Multi-Scale Convolutional Layout Analysis/i).length
+      ).toBeGreaterThan(0);
+      expect(screen.getByText(/2 pages · 4 regions/i)).toBeInTheDocument();
     });
 
     // Click the Table category filter chip
@@ -207,17 +237,44 @@ describe("StudyLens Vision Explorer App", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Custom 4-Block CNN Inspector & Grad-CAM/i)
+        screen.getByText(/Visual Attention Inspector \(Grad-CAM\)/i)
       ).toBeInTheDocument();
-      expect(screen.getByText(/Indexed \(Custom 4-Block CNN\):/i)).toBeInTheDocument();
-      expect(screen.getByAltText(/Custom CNN Grad-CAM heatmap/i)).toBeInTheDocument();
+      expect(screen.getByText(/Agreement \(Δ6\.0%\)/i)).toBeInTheDocument();
+      expect(
+        screen.getByAltText(/Custom CNN Grad-CAM heatmap/i)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Download Heatmap \(PNG\)/i })
+      ).toBeEnabled();
     });
 
-    // Close modal, open Analytics and verify Markdown export preserves min_conf
-    await user.click(screen.getByRole("button", { name: /Close Custom CNN Inspector/i }));
+    // Close Grad-CAM modal, open Analytics modal and verify real KPIs & export links
+    await user.click(
+      screen.getByRole("button", { name: /Close Custom CNN Inspector/i })
+    );
     await user.click(screen.getByRole("button", { name: /Analytics/i }));
-    const mdLink = screen.getByRole("link", { name: /Export Markdown Report/i });
-    expect(mdLink).toHaveAttribute("href", expect.stringContaining("min_conf=0.35"));
+
+    expect(
+      screen.getByText(
+        /Document Layout Analytics — DocLayNet_Benchmark_Overview\.pdf/i
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("94.5%")).toBeInTheDocument();
+    expect(screen.getByText(/50\.0% fallback/i)).toBeInTheDocument();
+
+    const mdLink = screen.getByRole("link", {
+      name: /Export Markdown \(\.md\)/i,
+    });
+    expect(mdLink).toHaveAttribute(
+      "href",
+      expect.stringContaining("format=markdown&min_conf=0.35")
+    );
+    const jsonLink = screen.getByRole("link", { name: /^Export JSON$/i });
+    expect(jsonLink).toHaveAttribute(
+      "href",
+      expect.stringContaining("format=json&min_conf=0.35")
+    );
+
     await user.click(screen.getByRole("button", { name: /Close analytics/i }));
 
     // Switch active CNN model from YOLOv8m to Custom CNN and back
@@ -228,5 +285,41 @@ describe("StudyLens Vision Explorer App", () => {
     expect((engineSelect as HTMLSelectElement).value).toBe("custom_cnn");
     await user.selectOptions(engineSelect, "yolov8m");
     expect((engineSelect as HTMLSelectElement).value).toBe("yolov8m");
+  });
+
+  it("supports floating toolbar Boxes switch, Pages tab strip, FTS5 search clear, and Escape modal close", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("cnn-svg-overlay")).toBeInTheDocument();
+    });
+
+    // Toggle SVG bounding boxes off and back on via floating pill switch
+    const boxesSwitch = screen.getByRole("switch", { name: /^Boxes$/i });
+    expect(boxesSwitch).toHaveAttribute("aria-checked", "true");
+    await user.click(boxesSwitch);
+    expect(screen.queryByTestId("cnn-svg-overlay")).not.toBeInTheDocument();
+    await user.click(boxesSwitch);
+    expect(screen.getByTestId("cnn-svg-overlay")).toBeInTheDocument();
+
+    // Switch OutlineSidebar from Outline to Pages tab
+    await user.click(screen.getByRole("button", { name: /^Pages$/i }));
+    expect(screen.getAllByText(/2 regions/i).length).toBeGreaterThan(0);
+
+    // Search input and clear button
+    const searchInput = screen.getByRole("textbox", {
+      name: /Search indexed document regions/i,
+    });
+    await user.type(searchInput, "YOLOv8m");
+    expect(searchInput).toHaveValue("YOLOv8m");
+    await user.click(screen.getByRole("button", { name: /Clear search/i }));
+    expect(searchInput).toHaveValue("");
+
+    // Open Analytics modal and dismiss via Escape key
+    await user.click(screen.getByRole("button", { name: /Analytics/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

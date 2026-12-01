@@ -33,6 +33,7 @@ export const App: React.FC = () => {
   const [currentPageNum, setCurrentPageNum] = useState<number>(1);
   const [currentPage, setCurrentPage] = useState<PageDetail | null>(null);
   const [regions, setRegions] = useState<RegionItem[]>([]);
+  const [docRegions, setDocRegions] = useState<RegionItem[]>([]);
 
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -95,9 +96,14 @@ export const App: React.FC = () => {
     let mounted = true;
     (async () => {
       try {
-        const [detail, docs] = await Promise.all([
+        const [detail, docs, allRegs] = await Promise.all([
           fetchDocumentDetail(activeDocId, minConf),
           fetchDocuments(minConf),
+          searchDocumentRegions({
+            docId: activeDocId,
+            minConf,
+            limit: 2000,
+          }),
         ]);
         if (!mounted) return;
         setActiveDoc(detail);
@@ -105,6 +111,7 @@ export const App: React.FC = () => {
           setEngineMode(detail.engine_used);
         }
         setDocuments(docs);
+        setDocRegions(allRegs.regions);
       } catch (err) {
         if (mounted) {
           setErrorBanner(
@@ -213,7 +220,7 @@ export const App: React.FC = () => {
       setErrorBanner(null);
       try {
         const updated = await reanalyzeDocumentWithEngine(activeDocId, newMode);
-        const [docs, page, regRes] = await Promise.all([
+        const [docs, page, regRes, allRegs] = await Promise.all([
           fetchDocuments(minConf),
           fetchDocumentPage(activeDocId, currentPageNum, 0.2),
           searchDocumentRegions({
@@ -222,11 +229,17 @@ export const App: React.FC = () => {
             query: searchQuery,
             minConf,
           }),
+          searchDocumentRegions({
+            docId: activeDocId,
+            minConf,
+            limit: 2000,
+          }),
         ]);
         setActiveDoc(updated);
         setDocuments(docs);
         setCurrentPage(page);
         setRegions(regRes.regions);
+        setDocRegions(allRegs.regions);
         setSelectedRegionId(null);
       } catch (err) {
         setErrorBanner(
@@ -260,6 +273,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
+        cnnModalOpen ||
+        statsOpen ||
         document.activeElement?.tagName === "INPUT" ||
         document.activeElement?.tagName === "SELECT"
       ) {
@@ -273,10 +288,10 @@ export const App: React.FC = () => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeDoc, currentPageNum]);
+  }, [activeDoc, currentPageNum, cnnModalOpen, statsOpen]);
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-950 text-slate-100">
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#0E1015] text-[#F4F5F7] font-sans">
       <TopNav
         documents={documents}
         activeDoc={activeDoc}
@@ -287,20 +302,17 @@ export const App: React.FC = () => {
         onChangeEngineMode={handleChangeEngineMode}
         customCnnReady={customCnnReady}
         minConf={minConf}
-        onChangeMinConf={setMinConf}
-        showBoxes={showBoxes}
-        onToggleBoxes={() => setShowBoxes((v) => !v)}
         onOpenStats={() => setStatsOpen(true)}
         device={device}
       />
 
       {errorBanner && (
-        <div className="bg-rose-950/90 border-b border-rose-700 px-4 py-2 text-xs text-rose-200 flex items-center justify-between">
+        <div className="bg-[#E11D48]/15 border-b border-[#E11D48]/40 px-5 py-2 text-xs text-rose-200 flex items-center justify-between shrink-0">
           <span>{errorBanner}</span>
           <button
             type="button"
             onClick={() => setErrorBanner(null)}
-            className="underline font-semibold cursor-pointer"
+            className="underline font-medium hover:text-white cursor-pointer"
           >
             Dismiss
           </button>
@@ -311,6 +323,7 @@ export const App: React.FC = () => {
         <OutlineSidebar
           doc={activeDoc}
           currentPage={currentPageNum}
+          selectedRegionId={selectedRegionId}
           onJumpToPage={handleJumpToPage}
         />
 
@@ -318,7 +331,9 @@ export const App: React.FC = () => {
           page={currentPage}
           pageCount={activeDoc?.page_count ?? 1}
           minConf={minConf}
+          onChangeMinConf={setMinConf}
           showBoxes={showBoxes}
+          onToggleBoxes={() => setShowBoxes((v) => !v)}
           selectedRegionId={selectedRegionId}
           onSelectRegion={handleJumpToRegion}
           onChangePage={(p) => handleJumpToPage(p)}
@@ -342,8 +357,10 @@ export const App: React.FC = () => {
 
       <StatsModal
         doc={activeDoc}
+        regions={docRegions}
         open={statsOpen}
         minConf={minConf}
+        categoryColors={categoryColors}
         onClose={() => setStatsOpen(false)}
       />
 
@@ -352,6 +369,7 @@ export const App: React.FC = () => {
         loading={cnnModalLoading}
         region={cnnModalRegion}
         explanation={cnnExplanation}
+        categoryColors={categoryColors}
         onClose={() => setCnnModalOpen(false)}
       />
     </div>

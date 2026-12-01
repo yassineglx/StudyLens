@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowUpRight, Flame, Search, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Crosshair, Search, Sparkles, X } from "lucide-react";
 import {
   ALL_CATEGORIES,
   DEFAULT_CATEGORY_COLORS,
@@ -40,54 +40,54 @@ export const VisualIndexPane: React.FC<VisualIndexPaneProps> = ({
   const totalDocRegions = doc?.region_count ?? 0;
 
   return (
-    <aside className="w-98 border-l border-slate-800 bg-slate-900/80 flex flex-col shrink-0">
-      <div className="p-3.5 border-b border-slate-800 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-indigo-400" />
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-              Visual Content Index
-            </h2>
-          </div>
-          <span className="text-xs text-slate-400 font-mono">
-            {regions.length} match{regions.length === 1 ? "" : "es"}
-          </span>
-        </div>
-
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+    <aside className="w-[340px] border-l border-[#262B38] bg-[#14171F] flex flex-col shrink-0">
+      {/* Top Search & Semantic Filter Chips */}
+      <div className="p-4 border-b border-[#262B38] space-y-3">
+        <div className="relative flex items-center">
+          <Search className="w-3.5 h-3.5 text-[#8B93A7] pointer-events-none absolute left-3" />
           <input
             type="text"
             aria-label="Search indexed document regions"
-            placeholder="Search text inside regions (FTS5)..."
+            placeholder="Search text, tables, formulas..."
             value={searchQuery}
             onChange={(e) => onChangeSearch(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-lg pl-8.5 pr-8 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            className="w-full h-9 bg-[#0E1015] border border-[#262B38] focus:border-[#4F46E5] rounded-xl pl-8.5 pr-14 text-xs text-[#F4F5F7] placeholder:text-[#525A6C] focus:outline-none transition-colors"
           />
-          {searchQuery && (
+          {searchQuery ? (
             <button
               type="button"
               onClick={() => onChangeSearch("")}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
+              className="absolute right-2.5 p-0.5 rounded text-[#8B93A7] hover:text-[#F4F5F7] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
+          ) : (
+            <span className="pointer-events-none absolute right-2.5 px-1.5 py-0.5 rounded bg-[#1B1F2A] border border-[#262B38] text-[10px] font-mono text-[#8B93A7]">
+              FTS5
+            </span>
           )}
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div
+          aria-label="Region Type Filters"
+          role="toolbar"
+          className="flex flex-wrap gap-1.5"
+        >
           <button
             type="button"
             aria-label="Filter All"
             onClick={() => onSelectCategory("All")}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium transition border cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors border cursor-pointer ${
               selectedCategory === "All"
-                ? "bg-indigo-600 text-white border-indigo-500"
-                : "bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700"
+                ? "bg-[#1B1F2A] text-[#F4F5F7] border-[#363D4F]"
+                : "bg-[#0E1015] text-[#8B93A7] border-[#262B38] hover:text-[#F4F5F7] hover:border-[#363D4F]"
             }`}
           >
-            All ({totalDocRegions})
+            <span>All</span>
+            <span className="font-mono tabular-nums text-[10px] text-[#8B93A7]">
+              {totalDocRegions}
+            </span>
           </button>
 
           {ALL_CATEGORIES.map((cat) => {
@@ -100,115 +100,156 @@ export const VisualIndexPane: React.FC<VisualIndexPaneProps> = ({
                 type="button"
                 aria-label={`Filter ${cat}`}
                 onClick={() => onSelectCategory(cat)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition border cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors border cursor-pointer ${
                   active
-                    ? "text-white border-transparent shadow-sm"
-                    : "bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700"
+                    ? "text-[#F4F5F7]"
+                    : "bg-[#0E1015] text-[#8B93A7] border-[#262B38] hover:text-[#F4F5F7] hover:border-[#363D4F]"
                 }`}
-                style={active ? { backgroundColor: color } : undefined}
+                style={
+                  active
+                    ? {
+                        backgroundColor: `${color}22`,
+                        borderColor: `${color}66`,
+                      }
+                    : undefined
+                }
               >
-                {!active && (
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: color }}
-                  />
-                )}
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: color }}
+                />
                 <span>{cat}</span>
-                <span className="opacity-80 font-mono text-[11px]">{count}</span>
+                <span className="font-mono tabular-nums text-[10px] opacity-80">
+                  {count}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+      {/* Scrollable Region Cards Stream */}
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
         {regions.length === 0 ? (
-          <div className="text-center py-10 px-4 text-xs text-slate-500">
+          <div className="text-center py-12 px-4 text-xs text-[#8B93A7] leading-relaxed">
             No indexed regions match the selected content type, search query, and
             confidence threshold.
           </div>
         ) : (
           regions.map((reg) => {
-            const color = colors[reg.category] ?? "#3B82F6";
+            const color = colors[reg.category] ?? "#2563EB";
             const isSelected = reg.id === selectedRegionId;
             const showVisualCrop =
-              VISUAL_CROP_CATEGORIES.has(reg.category) || selectedCategory !== "All";
+              VISUAL_CROP_CATEGORIES.has(reg.category) ||
+              selectedCategory !== "All";
 
             return (
               <div
                 key={reg.id}
-                className={`rounded-xl border p-3 transition ${
+                className={`relative rounded-xl bg-[#1B1F2A] p-3.5 border transition-colors flex flex-col gap-2.5 ${
                   isSelected
-                    ? "bg-indigo-950/40 border-indigo-400 shadow-md"
-                    : "bg-slate-950/80 border-slate-800/90 hover:border-slate-700"
+                    ? "border-[#FACC15]/75 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.45)]"
+                    : "border-[#262B38] hover:border-[#363D4F]"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-1.5">
+                {isSelected && (
+                  <span
+                    className="absolute left-0 top-3 bottom-3 w-0.5 rounded-r bg-[#FACC15]"
+                    aria-hidden="true"
+                  />
+                )}
+
+                {/* Card Top Row: Soft Tinted Category Pill, Confidence %, OCR Badge & Page Jump */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="px-2 py-0.5 rounded text-[11px] font-bold text-white"
-                      style={{ backgroundColor: color }}
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-medium text-[#F4F5F7] border shrink-0"
+                      style={{
+                        backgroundColor: `${color}20`,
+                        borderColor: `${color}4D`,
+                      }}
                     >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: color }}
+                      />
                       {reg.category}
                     </span>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      {reg.label_raw} · {Math.round(reg.confidence * 100)}%
+                    <span className="font-mono tabular-nums text-[11px] text-[#8B93A7]">
+                      {Math.round(reg.confidence * 100)}%
                     </span>
                     {reg.ocr_used && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
                         OCR
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    {customCnnReady && (
-                      <button
-                        type="button"
-                        aria-label={`Inspect ${reg.id} with Custom CNN`}
-                        onClick={() => onInspectCustomCnn(reg)}
-                        title="Inspect crop with Custom 4-Block CNN + Grad-CAM"
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[11px] font-semibold transition cursor-pointer"
-                      >
-                        <Flame className="w-3 h-3" />
-                        <span>CNN</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      aria-label={`Jump to Page ${reg.page_number}`}
-                      onClick={() => onJumpToRegion(reg)}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 text-[11px] font-semibold transition cursor-pointer"
-                    >
-                      <span>Page {reg.page_number}</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Jump to Page ${reg.page_number}`}
+                    onClick={() => onJumpToRegion(reg)}
+                    className="inline-flex items-center gap-0.5 font-mono tabular-nums text-[11px] text-[#8B93A7] hover:text-[#F4F5F7] transition-colors shrink-0 cursor-pointer"
+                  >
+                    <span>Page {reg.page_number}</span>
+                    <ArrowUpRight className="w-3 h-3" />
+                  </button>
                 </div>
 
+                {/* Crisp White-Backed Thumbnail Container */}
                 {showVisualCrop && (
                   <div
                     onClick={() => onJumpToRegion(reg)}
-                    className="mb-2 rounded-lg bg-white p-1.5 border border-slate-700/70 overflow-hidden cursor-pointer"
+                    className="rounded-lg bg-white p-2 border border-zinc-200 shadow-inner overflow-hidden cursor-pointer"
                   >
                     <img
                       src={reg.crop_url}
                       alt={`${reg.category} on page ${reg.page_number}`}
-                      className="max-h-36 w-full object-contain mx-auto"
+                      className="max-h-36 w-full object-contain mx-auto block"
                       loading="lazy"
                     />
                   </div>
                 )}
 
+                {/* Extracted Text Snippet */}
                 {reg.text_content ? (
-                  <p className="text-xs text-slate-300 line-clamp-3 leading-relaxed">
+                  <p className="text-xs text-[#F4F5F7]/90 line-clamp-3 leading-relaxed">
                     {reg.text_content}
                   </p>
                 ) : (
-                  <p className="text-[11px] italic text-slate-500">
+                  <p className="text-[11px] italic text-[#525A6C]">
                     Visual graphic region (non-textual)
                   </p>
                 )}
+
+                {/* Quiet Footer Action Bar */}
+                <div className="pt-2 border-t border-[#262B38]/80 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onJumpToRegion(reg)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-[#4F46E5] text-[#F4F5F7]"
+                        : "bg-[#14171F] hover:bg-[#222736] text-[#F4F5F7] border border-[#262B38]"
+                    }`}
+                  >
+                    <Crosshair className="w-3 h-3" />
+                    <span>Locate</span>
+                  </button>
+
+                  {customCnnReady && (
+                    <button
+                      type="button"
+                      aria-label={`Inspect ${reg.id} with Custom CNN`}
+                      onClick={() => onInspectCustomCnn(reg)}
+                      title="Inspect crop with Custom 4-Block CNN + Grad-CAM"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium text-[#8B93A7] hover:text-[#F4F5F7] hover:bg-[#14171F] transition-colors cursor-pointer"
+                    >
+                      <Sparkles className="w-3 h-3 text-[#FACC15]" />
+                      <span>Grad-CAM</span>
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })

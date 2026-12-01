@@ -1,14 +1,102 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* Editorial Studio Dark — Surface & Text Tokens */
+  --color-studio-canvas: #0E1015;
+  --color-studio-panel: #14171F;
+  --color-studio-card: #1B1F2A;
+  --color-studio-card-hover: #222736;
+  --color-studio-border: #262B38;
+  --color-studio-border-strong: #363D4F;
+  --color-studio-fg: #F4F5F7;
+  --color-studio-muted: #8B93A7;
+  --color-studio-subtle: #525A6C;
+  --color-studio-accent: #4F46E5;
+  --color-studio-accent-hover: #4338CA;
+  --color-studio-spotlight: #FACC15;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #0E1015;
+    color: #F4F5F7;
+    font-family: var(--font-sans);
+    overscroll-behavior: none;
+  }
+
+  /* Subtle dark scrollbars matching Editorial Studio Dark */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #262B38 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #262B38;
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #363D4F;
+  }
+}
+
+/* Custom range slider styling for floating HUD confidence control */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #262B38;
+  height: 4px;
+  border-radius: 9999px;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #F4F5F7;
+  border: 2px solid #4F46E5;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #F4F5F7;
+  border: 2px solid #4F46E5;
+  cursor: pointer;
+}
+
 @keyframes pulse-ring {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {
-    opacity: 0.45;
+    opacity: 0.55;
   }
 }
 
 .spotlight-box {
-  animation: pulse-ring 1.2s ease-in-out infinite;
+  animation: pulse-ring 1.4s ease-in-out infinite;
 }
