@@ -43,6 +43,16 @@ FR_SHORT_NAMES: list[str] = [
     "Titre",
 ]
 
+FR_UI_CAT_NAMES: dict[str, str] = {
+    "Title": "Titre",
+    "Paragraph": "Paragraphe",
+    "Table": "Tableau",
+    "Figure": "Figure",
+    "List": "Liste",
+    "Formula": "Formule",
+    "Caption": "Légende",
+}
+
 
 def _load_gt_boxes(lbl_path: Path, w: int, h: int) -> list[tuple[int, float, float, float, float]]:
     boxes = []
@@ -136,7 +146,8 @@ def make_fig02_ground_truth_grid(yolo_root: Path, out_path: Path) -> None:
         ax.axis("off")
 
     legend_handles = [
-        patches.Patch(color=c, label=cat) for cat, c in CATEGORY_COLORS.items()
+        patches.Patch(color=c, label=FR_UI_CAT_NAMES.get(cat, cat))
+        for cat, c in CATEGORY_COLORS.items()
     ]
     fig.legend(
         handles=legend_handles,
@@ -197,8 +208,8 @@ def make_fig05_training_curves(cnn_m: dict, yolo_ft: dict, out_path: Path) -> No
 
     # Panel 1: Custom 4-Block CNN Loss & Accuracy
     ep_c = [e["epoch"] for e in cnn_m["epochs"]]
-    axes[0].plot(ep_c, [e["train_acc"] * 100 for e in cnn_m["epochs"]], "o-", color="#64748B", label="Train Acc (%)")
-    axes[0].plot(ep_c, [e["val_acc"] * 100 for e in cnn_m["epochs"]], "s-", color="#4F46E5", linewidth=2.2, label="Val Acc (%)")
+    axes[0].plot(ep_c, [e["train_acc"] * 100 for e in cnn_m["epochs"]], "o-", color="#64748B", label="Exactitude Train (%)")
+    axes[0].plot(ep_c, [e["val_acc"] * 100 for e in cnn_m["epochs"]], "s-", color="#4F46E5", linewidth=2.2, label="Exactitude Val (%)")
     axes[0].set_title("CNN Personnalisé (4 Blocs — Scratch)\nExactitude sur Régions Découpées", fontsize=10.5, fontweight="bold")
     axes[0].set_xlabel("Époque")
     axes[0].set_ylabel("Exactitude (%)")
@@ -207,9 +218,9 @@ def make_fig05_training_curves(cnn_m: dict, yolo_ft: dict, out_path: Path) -> No
 
     # Panel 2: Local YOLOv8s Transfer Learning Losses
     ep_y = [e["epoch"] for e in yolo_ft["epochs"]]
-    axes[1].plot(ep_y, [e["train_box_loss"] for e in yolo_ft["epochs"]], "o-", color="#2563EB", label="Box Loss (CIoU)")
-    axes[1].plot(ep_y, [e["train_cls_loss"] for e in yolo_ft["epochs"]], "s-", color="#E11D48", label="Cls Loss (BCE)")
-    axes[1].plot(ep_y, [e["train_dfl_loss"] for e in yolo_ft["epochs"]], "^-", color="#D97706", label="DFL Loss")
+    axes[1].plot(ep_y, [e["train_box_loss"] for e in yolo_ft["epochs"]], "o-", color="#2563EB", label="Perte Boîte (CIoU)")
+    axes[1].plot(ep_y, [e["train_cls_loss"] for e in yolo_ft["epochs"]], "s-", color="#E11D48", label="Perte Classe (BCE)")
+    axes[1].plot(ep_y, [e["train_dfl_loss"] for e in yolo_ft["epochs"]], "^-", color="#D97706", label="Perte Bords (DFL)")
     axes[1].set_title("Transfer Learning YOLOv8s (RTX 3060)\nConvergence des Pertes d'Entraînement", fontsize=10.5, fontweight="bold")
     axes[1].set_xlabel("Époque")
     axes[1].set_ylabel("Valeur de perte")
@@ -217,8 +228,8 @@ def make_fig05_training_curves(cnn_m: dict, yolo_ft: dict, out_path: Path) -> No
     axes[1].legend(frameon=False)
 
     # Panel 3: Local YOLOv8s Validation mAP@50 & mAP@50:95
-    axes[2].plot(ep_y, [e["map50"] * 100 for e in yolo_ft["epochs"]], "o-", color="#059669", linewidth=2.3, label="Val mAP@50 (%)")
-    axes[2].plot(ep_y, [e["map50_95"] * 100 for e in yolo_ft["epochs"]], "s--", color="#0891B2", linewidth=2.0, label="Val mAP@50:95 (%)")
+    axes[2].plot(ep_y, [e["map50"] * 100 for e in yolo_ft["epochs"]], "o-", color="#059669", linewidth=2.3, label="mAP@50 Val (%)")
+    axes[2].plot(ep_y, [e["map50_95"] * 100 for e in yolo_ft["epochs"]], "s--", color="#0891B2", linewidth=2.0, label="mAP@50:95 Val (%)")
     axes[2].set_title("Transfer Learning YOLOv8s (800 pages)\nProgression mAP sur Jeu de Validation", fontsize=10.5, fontweight="bold")
     axes[2].set_xlabel("Époque")
     axes[2].set_ylabel("mAP (%)")
@@ -240,7 +251,7 @@ def make_fig06_three_model_comparison(cnn_m: dict, yolo_ft: dict, yolo_prod: dic
     models = [
         "1. CNN 4-Blocs\n(Scratch · Crops 800p)",
         "2. YOLOv8s Fine-Tuné\n(COCO→DocLayNet 800p)",
-        "3. YOLOv8m-DocLayNet\n(Production · 80 863p)",
+        "3. YOLOv8m-DocLayNet\n(Train 69 375p · Benchmark)",
     ]
     primary_metric = [
         cnn_m["best_val_accuracy"] * 100,
@@ -289,27 +300,30 @@ def make_fig06_three_model_comparison(cnn_m: dict, yolo_ft: dict, yolo_prod: dic
 
 
 def make_fig07_confusion_matrix(yolo_prod: dict, out_path: Path) -> None:
-    cm = np.array(yolo_prod["confusion_matrix_11x11"], dtype=np.float64)
-    row_sums = cm.sum(axis=1, keepdims=True)
-    cm_norm = np.divide(cm, np.maximum(row_sums, 1.0))
+    full_cm = np.array(yolo_prod["full_confusion_matrix_12x12"], dtype=np.float64)
+    # Ultralytics raw matrix is [pred_0..10 + pred_bg, true_0..10 + true_bg]; transpose to [true_0..10, pred_0..10 + Non dét.]
+    cm_true_vs_pred_incl_fn = full_cm[:, :11].T
+    row_sums = cm_true_vs_pred_incl_fn.sum(axis=1, keepdims=True)
+    cm_norm = np.divide(cm_true_vs_pred_incl_fn, np.maximum(row_sums, 1.0))
 
-    fig, ax = plt.subplots(figsize=(9.6, 7.6), dpi=200)
+    x_labels = FR_SHORT_NAMES + ["Non dét."]
+    fig, ax = plt.subplots(figsize=(10.2, 7.6), dpi=200)
     sns.heatmap(
         cm_norm,
         annot=True,
         fmt=".2f",
         cmap="Blues",
-        xticklabels=FR_SHORT_NAMES,
+        xticklabels=x_labels,
         yticklabels=FR_SHORT_NAMES,
-        cbar_kws={"label": "Proportion normalisée par classe réelle"},
+        cbar_kws={"label": "Proportion normalisée par support réel"},
         ax=ax,
-        annot_kws={"size": 8.5},
+        annot_kws={"size": 8.4},
     )
-    ax.set_xlabel("Classe Prédite par YOLOv8m-DocLayNet", fontsize=11, fontweight="bold")
+    ax.set_xlabel("Classe Prédite (conf = 0,001 ; tableau droite au seuil F1 optimal)", fontsize=10.3, fontweight="bold")
     ax.set_ylabel("Classe Réelle (Ground Truth — 200 pages Test)", fontsize=11, fontweight="bold")
     ax.set_title(
-        "Matrice de Confusion Normalisée sur les 200 Pages de Test (11 Classes DocLayNet)",
-        fontsize=12.2,
+        "Matrice de Confusion Normalisée sur les 200 Pages de Test (11 Classes + Non Détectés)",
+        fontsize=11.8,
         fontweight="bold",
         pad=12,
     )
@@ -369,6 +383,7 @@ def make_fig08_gt_vs_pred(yolo_root: Path, weights_path: Path, out_path: Path) -
                 n_pred += 1
                 raw_lbl = pred.names[int(cls_t)]
                 cat = RAW_TO_CATEGORY[raw_lbl]
+                fr_cat = FR_UI_CAT_NAMES.get(cat, cat)
                 col = CATEGORY_COLORS[cat]
                 x1, y1, x2, y2 = xyxy
                 axes[row_i, 1].add_patch(
@@ -377,7 +392,7 @@ def make_fig08_gt_vs_pred(yolo_root: Path, weights_path: Path, out_path: Path) -
                 axes[row_i, 1].text(
                     x1,
                     max(14, y1 - 4),
-                    f"{cat} {conf*100:.0f}%",
+                    f"{fr_cat} {conf*100:.0f}%",
                     fontsize=6.8,
                     color="white",
                     fontweight="bold",
@@ -402,6 +417,71 @@ def make_fig08_gt_vs_pred(yolo_root: Path, weights_path: Path, out_path: Path) -
     plt.close(fig)
 
 
+def make_fig00_cover_showcase(
+    yolo_root: Path, weights_path: Path, assets_dir: Path, out_path: Path
+) -> None:
+    val_imgs = sorted((yolo_root / "images" / "val").glob("*.jpg"))
+    val_lbl_dir = yolo_root / "labels" / "val"
+    chosen = val_imgs[0]
+    for p in val_imgs:
+        bxs = _load_gt_boxes(val_lbl_dir / f"{p.stem}.txt", 1025, 1025)
+        if any(b[0] == 8 for b in bxs) and any(b[0] == 6 for b in bxs):
+            chosen = p
+            break
+
+    raw_im = Image.open(chosen).convert("RGB")
+    model = YOLO(str(weights_path))
+    pred = model.predict(source=str(chosen), imgsz=1024, conf=0.30, iou=0.45, verbose=False)[0]
+
+    ui_shot = Image.open(assets_dir / "ui_overview.png").convert("RGB")
+    gradcam_full = Image.open(assets_dir / "ui_custom_cnn_gradcam.png").convert("RGB")
+    # Crop tightly around the bright Grad-CAM modal card so Panel 3 matches the clarity of Panels 1, 2, and 4
+    gw, gh = gradcam_full.size
+    gradcam_shot = gradcam_full.crop((int(gw * 0.28), int(gh * 0.19), int(gw * 0.72), int(gh * 0.81)))
+
+    fig, axes = plt.subplots(
+        1, 4, figsize=(14.4, 3.35), dpi=220, gridspec_kw={"width_ratios": [1.0, 1.0, 1.35, 1.55]}
+    )
+    fig.patch.set_facecolor("#F8FAFC")
+
+    axes[0].imshow(raw_im)
+    axes[0].set_title("1. Page PDF rendue en image", fontsize=9.8, fontweight="bold", color="#0F172A", pad=6)
+    axes[0].set_xticks([])
+    axes[0].set_yticks([])
+
+    axes[1].imshow(raw_im)
+    if pred.boxes is not None:
+        for xyxy, cls_t in zip(pred.boxes.xyxy.cpu().tolist(), pred.boxes.cls.cpu().tolist()):
+            cat = RAW_TO_CATEGORY[pred.names[int(cls_t)]]
+            col = CATEGORY_COLORS[cat]
+            x1, y1, x2, y2 = xyxy
+            axes[1].add_patch(
+                patches.Rectangle((x1, y1), x2 - x1, y2 - y1, linewidth=1.8, edgecolor=col, facecolor=col + "26")
+            )
+    axes[1].set_title("2. Segmentation CNN (YOLOv8m)", fontsize=9.8, fontweight="bold", color="#1E40AF", pad=6)
+    axes[1].set_xticks([])
+    axes[1].set_yticks([])
+
+    axes[2].imshow(gradcam_shot)
+    axes[2].set_title("3. Explicabilité Grad-CAM (CNN 4-Blocs)", fontsize=9.8, fontweight="bold", color="#4F46E5", pad=6)
+    axes[2].set_xticks([])
+    axes[2].set_yticks([])
+
+    axes[3].imshow(ui_shot)
+    axes[3].set_title("4. Explorateur Visuel StudyLens", fontsize=9.8, fontweight="bold", color="#059669", pad=6)
+    axes[3].set_xticks([])
+    axes[3].set_yticks([])
+
+    for ax in axes:
+        for spine in ax.spines.values():
+            spine.set_edgecolor("#CBD5E1")
+            spine.set_linewidth(1.1)
+
+    fig.tight_layout(pad=0.6)
+    fig.savefig(out_path, dpi=220, facecolor=fig.get_facecolor())
+    plt.close(fig)
+
+
 def generate_all_french_figures() -> None:
     settings = Settings()
     artifacts_dir = settings.project_root / "ml" / "artifacts"
@@ -421,6 +501,14 @@ def generate_all_french_figures() -> None:
     make_fig06_three_model_comparison(cnn_m, yolo_ft, yolo_prod, figures_dir / "fig06_three_model_comparison_fr.png")
     make_fig07_confusion_matrix(yolo_prod, figures_dir / "fig07_confusion_matrix_fr.png")
     make_fig08_gt_vs_pred(yolo_root, settings.yolo_weights_path, figures_dir / "fig08_gt_vs_pred_comparison_fr.png")
+    ui_assets = settings.project_root / "presentation" / "assets"
+    if (ui_assets / "ui_overview.png").exists() and (ui_assets / "ui_custom_cnn_gradcam.png").exists():
+        make_fig00_cover_showcase(
+            yolo_root,
+            settings.yolo_weights_path,
+            ui_assets,
+            figures_dir / "fig00_cover_showcase.png",
+        )
     print(f"[generate_figures_fr] Rendered all French presentation figures in {figures_dir}")
 
 

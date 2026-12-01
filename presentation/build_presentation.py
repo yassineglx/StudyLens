@@ -14,48 +14,51 @@ from pptx.util import Inches, Pt
 
 from backend.app.config import Settings
 
-# Cohesive Academic Defense Palette (Inspired by EMSI Defense Reference Deck)
-C_NAVY = RGBColor(15, 23, 42)        # #0F172A
-C_NAVY_CARD = RGBColor(30, 41, 59)   # #1E293B
-C_BG = RGBColor(248, 250, 252)       # #F8FAFC
-C_WHITE = RGBColor(255, 255, 255)    # #FFFFFF
-C_BORDER = RGBColor(203, 213, 225)   # #CBD5E1
-C_PRIMARY = RGBColor(30, 64, 175)    # #1E40AF
-C_BLUE = RGBColor(37, 99, 235)       # #2563EB
-C_BLUE_SOFT = RGBColor(239, 246, 255)# #EFF6FF
-C_INDIGO = RGBColor(79, 70, 229)     # #4F46E5
-C_EMERALD = RGBColor(5, 150, 105)    # #059669
+# Executive Academic Defense Palette
+C_NAVY = RGBColor(15, 23, 42)         # #0F172A
+C_NAVY_CARD = RGBColor(30, 41, 59)    # #1E293B
+C_BG = RGBColor(248, 250, 252)        # #F8FAFC
+C_WHITE = RGBColor(255, 255, 255)     # #FFFFFF
+C_BORDER = RGBColor(203, 213, 225)    # #CBD5E1
+C_PRIMARY = RGBColor(30, 64, 175)     # #1E40AF
+C_BLUE = RGBColor(37, 99, 235)        # #2563EB
+C_BLUE_SOFT = RGBColor(239, 246, 255) # #EFF6FF
+C_INDIGO = RGBColor(79, 70, 229)      # #4F46E5
+C_EMERALD = RGBColor(5, 150, 105)     # #059669
 C_EMERALD_SOFT = RGBColor(236, 253, 245)
-C_AMBER = RGBColor(217, 119, 6)      # #D97706
-C_AMBER_SOFT = RGBColor(255, 251, 235)
-C_ROSE = RGBColor(225, 29, 72)       # #E11D48
-C_ROSE_SOFT = RGBColor(255, 241, 242)
-C_TEXT = RGBColor(15, 23, 42)        # #0F172A
-C_MUTED = RGBColor(71, 85, 105)      # #475569
-C_CODE_BG = RGBColor(15, 23, 42)     # #0F172A
-C_CODE_FG = RGBColor(226, 232, 240)  # #E2E8F0
+C_AMBER = RGBColor(217, 119, 6)       # #D97706
+C_ROSE = RGBColor(225, 29, 72)        # #E11D48
+C_TEXT = RGBColor(15, 23, 42)         # #0F172A
+C_BODY = RGBColor(51, 65, 85)         # #334155
+C_MUTED = RGBColor(100, 116, 139)     # #64748B
+C_CODE_BG = RGBColor(15, 23, 42)      # #0F172A
+C_CODE_FG = RGBColor(226, 232, 240)   # #E2E8F0
 
 FONT_SANS = "DejaVu Sans"
 FONT_MONO = "DejaVu Sans Mono"
+TOTAL_SLIDES = 20
 
 FR_CLASS_LABELS = {
     "Caption": "Légende",
     "Footnote": "Note de bas p.",
     "Formula": "Formule math.",
-    "List-item": "Élément liste",
+    "List-item": "Élément de liste",
     "Page-footer": "Pied de page",
-    "Page-header": "En-tête page",
+    "Page-header": "En-tête de page",
     "Picture": "Figure / Image",
-    "Section-header": "Sous-titre",
+    "Section-header": "Titre de section",
     "Table": "Tableau",
     "Text": "Paragraphe",
     "Title": "Titre principal",
 }
 
 
+def _fmt_fr(val: float, decimals: int = 1) -> str:
+    return f"{val:.{decimals}f}".replace(".", ",")
+
+
 def _set_bg(slide, color: RGBColor) -> None:
-    bg = slide.background
-    fill = bg.fill
+    fill = slide.background.fill
     fill.solid()
     fill.fore_color.rgb = color
 
@@ -76,18 +79,18 @@ def _add_textbox(
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = tb.text_frame
     tf.word_wrap = True
-    tf.margin_left = Inches(0.03)
-    tf.margin_right = Inches(0.03)
-    tf.margin_top = Inches(0.02)
-    tf.margin_bottom = Inches(0.02)
+    tf.margin_left = Inches(0.02)
+    tf.margin_right = Inches(0.02)
+    tf.margin_top = Inches(0.01)
+    tf.margin_bottom = Inches(0.01)
     p = tf.paragraphs[0]
     p.alignment = align
-    run = p.add_run()
-    run.text = text
-    run.font.name = font
-    run.font.size = Pt(size)
-    run.font.bold = bold
-    run.font.color.rgb = color
+    r = p.add_run()
+    r.text = text
+    r.font.name = font
+    r.font.size = Pt(size)
+    r.font.bold = bold
+    r.font.color.rgb = color
 
 
 def _add_card(
@@ -102,9 +105,10 @@ def _add_card(
     border_color: RGBColor = C_BORDER,
     accent_color: RGBColor | None = None,
     title_color: RGBColor = C_TEXT,
-    body_color: RGBColor = C_MUTED,
-    title_size: float = 13.5,
-    body_size: float = 10.8,
+    body_color: RGBColor = C_BODY,
+    title_size: float = 14.0,
+    body_size: float = 11.4,
+    para_space: float = 5.0,
     font: str = FONT_SANS,
 ) -> None:
     rect = slide.shapes.add_shape(
@@ -114,19 +118,26 @@ def _add_card(
     rect.fill.solid()
     rect.fill.fore_color.rgb = fill_color
     rect.line.color.rgb = border_color
-    rect.line.width = Pt(1.0)
+    rect.line.width = Pt(1.1)
 
     if accent_color is not None:
         bar = slide.shapes.add_shape(
-            MSO_SHAPE.RECTANGLE, Inches(x), Inches(y + 0.08), Inches(0.07), Inches(max(0.2, h - 0.16))
+            MSO_SHAPE.RECTANGLE,
+            Inches(x),
+            Inches(y + 0.08),
+            Inches(0.075),
+            Inches(max(0.18, h - 0.16)),
         )
         bar.fill.solid()
         bar.fill.fore_color.rgb = accent_color
         bar.line.fill.background()
 
-    pad_x = 0.18 if accent_color else 0.14
+    pad_x = 0.20 if accent_color else 0.15
     tb = slide.shapes.add_textbox(
-        Inches(x + pad_x), Inches(y + 0.10), Inches(w - pad_x - 0.12), Inches(h - 0.18)
+        Inches(x + pad_x),
+        Inches(y + 0.12),
+        Inches(w - pad_x - 0.14),
+        Inches(h - 0.22),
     )
     tf = tb.text_frame
     tf.word_wrap = True
@@ -139,7 +150,7 @@ def _add_card(
     if title:
         p = tf.paragraphs[0]
         first = False
-        p.space_after = Pt(5)
+        p.space_after = Pt(6)
         r = p.add_run()
         r.text = title
         r.font.name = font
@@ -150,7 +161,7 @@ def _add_card(
     for ln in lines or []:
         p = tf.paragraphs[0] if first else tf.add_paragraph()
         first = False
-        p.space_after = Pt(4)
+        p.space_after = Pt(para_space)
         r = p.add_run()
         r.text = ln
         r.font.name = font
@@ -165,9 +176,9 @@ def _add_header_and_footer(
     _add_textbox(
         slide,
         0.60,
-        0.30,
+        0.28,
         10.5,
-        0.30,
+        0.28,
         f"{slide_num:02d}  ·  {section_tag.upper()}",
         size=10.5,
         bold=True,
@@ -176,16 +187,16 @@ def _add_header_and_footer(
     _add_textbox(
         slide,
         0.60,
-        0.56,
-        12.1,
-        0.52,
+        0.54,
+        12.13,
+        0.50,
         title,
-        size=22,
+        size=21.5,
         bold=True,
         color=C_TEXT,
     )
     rule = slide.shapes.add_shape(
-        MSO_SHAPE.RECTANGLE, Inches(0.60), Inches(1.12), Inches(12.13), Inches(0.02)
+        MSO_SHAPE.RECTANGLE, Inches(0.60), Inches(1.10), Inches(12.13), Inches(0.025)
     )
     rule.fill.solid()
     rule.fill.fore_color.rgb = C_BORDER
@@ -195,20 +206,20 @@ def _add_header_and_footer(
         slide,
         0.60,
         7.08,
-        8.5,
+        9.5,
         0.28,
-        "EMSI  ·  5IIR-DDSI  ·  Sujet 9 : Compréhension Visuelle & Indexation PDF par CNN (StudyLens)",
-        size=8.8,
+        "EMSI  ·  5IIR-DDSI  ·  Sujet 9 : Compréhension Visuelle & Indexation Automatique de Documents PDF (StudyLens)",
+        size=9.0,
         color=C_MUTED,
     )
     _add_textbox(
         slide,
-        11.8,
+        11.6,
         7.08,
-        0.93,
+        1.13,
         0.28,
-        f"{slide_num} / 19",
-        size=9.2,
+        f"{slide_num} / {TOTAL_SLIDES}",
+        size=9.5,
         bold=True,
         color=C_PRIMARY,
         align=PP_ALIGN.RIGHT,
@@ -225,6 +236,8 @@ def _add_kpi_box(
     caption: str,
     val_color: RGBColor = C_BLUE,
     fill_color: RGBColor = C_WHITE,
+    border_color: RGBColor = C_BORDER,
+    caption_color: RGBColor = C_BODY,
 ) -> None:
     box = slide.shapes.add_shape(
         MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h)
@@ -232,14 +245,32 @@ def _add_kpi_box(
     box.adjustments[0] = 0.06
     box.fill.solid()
     box.fill.fore_color.rgb = fill_color
-    box.line.color.rgb = C_BORDER
-    box.line.width = Pt(1.0)
+    box.line.color.rgb = border_color
+    box.line.width = Pt(1.1)
 
     _add_textbox(
-        slide, x + 0.10, y + 0.08, w - 0.20, h * 0.54, big_val, size=21, bold=True, color=val_color, align=PP_ALIGN.CENTER
+        slide,
+        x + 0.08,
+        y + 0.08,
+        w - 0.16,
+        h * 0.52,
+        big_val,
+        size=20.5,
+        bold=True,
+        color=val_color,
+        align=PP_ALIGN.CENTER,
     )
     _add_textbox(
-        slide, x + 0.08, y + h * 0.56, w - 0.16, h * 0.40, caption, size=9.3, color=C_MUTED, align=PP_ALIGN.CENTER
+        slide,
+        x + 0.06,
+        y + h * 0.55,
+        w - 0.12,
+        h * 0.40,
+        caption,
+        size=9.6,
+        bold=True,
+        color=caption_color,
+        align=PP_ALIGN.CENTER,
     )
 
 
@@ -248,11 +279,11 @@ def _add_step_chain(
     y: float,
     steps: list[tuple[str, str]],
     accent: RGBColor = C_BLUE,
-    h: float = 1.15,
+    h: float = 1.25,
 ) -> None:
     n = len(steps)
     total_w = 12.13
-    gap = 0.16
+    gap = 0.24
     box_w = (total_w - gap * (n - 1)) / n
     for i, (st_title, st_desc) in enumerate(steps):
         bx = 0.60 + i * (box_w + gap)
@@ -263,10 +294,14 @@ def _add_step_chain(
         card.fill.solid()
         card.fill.fore_color.rgb = C_WHITE
         card.line.color.rgb = accent
-        card.line.width = Pt(1.3)
+        card.line.width = Pt(1.4)
 
         badge = slide.shapes.add_shape(
-            MSO_SHAPE.OVAL, Inches(bx + 0.10), Inches(y + 0.10), Inches(0.30), Inches(0.30)
+            MSO_SHAPE.OVAL,
+            Inches(bx + 0.10),
+            Inches(y + 0.10),
+            Inches(0.30),
+            Inches(0.30),
         )
         badge.fill.solid()
         badge.fill.fore_color.rgb = accent
@@ -278,16 +313,43 @@ def _add_step_chain(
         r_b = p_b.add_run()
         r_b.text = str(i + 1)
         r_b.font.name = FONT_SANS
-        r_b.font.size = Pt(9.5)
+        r_b.font.size = Pt(9.8)
         r_b.font.bold = True
         r_b.font.color.rgb = C_WHITE
 
         _add_textbox(
-            slide, bx + 0.45, y + 0.09, box_w - 0.52, 0.34, st_title, size=10.8, bold=True, color=C_TEXT
+            slide,
+            bx + 0.45,
+            y + 0.09,
+            box_w - 0.52,
+            0.34,
+            st_title,
+            size=11.0,
+            bold=True,
+            color=C_TEXT,
         )
         _add_textbox(
-            slide, bx + 0.10, y + 0.45, box_w - 0.20, h - 0.50, st_desc, size=9.2, color=C_MUTED
+            slide,
+            bx + 0.11,
+            y + 0.46,
+            box_w - 0.22,
+            h - 0.52,
+            st_desc,
+            size=9.8,
+            color=C_BODY,
         )
+
+        if i < n - 1:
+            arrow = slide.shapes.add_shape(
+                MSO_SHAPE.RIGHT_ARROW,
+                Inches(bx + box_w + 0.04),
+                Inches(y + h / 2.0 - 0.09),
+                Inches(gap - 0.08),
+                Inches(0.18),
+            )
+            arrow.fill.solid()
+            arrow.fill.fore_color.rgb = accent
+            arrow.line.fill.background()
 
 
 def _add_picture_fitted(
@@ -322,15 +384,17 @@ def _add_styled_table(
     h: float,
     headers: list[str],
     rows: list[list[str]],
-    col_Fractions: list[float],
-    font_size: float = 9.2,
+    col_fractions: list[float],
+    font_size: float = 9.8,
     highlight_row: int | None = None,
 ) -> None:
     n_rows = len(rows) + 1
     n_cols = len(headers)
-    shape = slide.shapes.add_table(n_rows, n_cols, Inches(x), Inches(y), Inches(w), Inches(h))
+    shape = slide.shapes.add_table(
+        n_rows, n_cols, Inches(x), Inches(y), Inches(w), Inches(h)
+    )
     tbl = shape.table
-    for c_i, frac in enumerate(col_Fractions):
+    for c_i, frac in enumerate(col_fractions):
         tbl.columns[c_i].width = Inches(w * frac)
 
     for c_i, h_text in enumerate(headers):
@@ -384,680 +448,1129 @@ def build_french_defense_pptx() -> Path:
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
 
-    cnn_acc_pct = f"{cnn_m['best_val_accuracy'] * 100:.1f}%"
-    cnn_f1_pct = f"{cnn_m['macro_f1'] * 100:.1f}%"
-    ft_map_pct = f"{yolo_ft['best_map50'] * 100:.1f}%"
-    prod_map50_pct = f"{yolo_prod['map50'] * 100:.1f}%"
-    prod_map95_pct = f"{yolo_prod['map50_95'] * 100:.1f}%"
-    prod_f1_pct = f"{yolo_prod['macro_f1'] * 100:.1f}%"
-    prod_ms = f"{yolo_prod['ms_per_page']:.1f} ms"
+    cnn_acc_fr = f"{_fmt_fr(cnn_m['best_val_accuracy'] * 100)} %"
+    cnn_f1_fr = f"{_fmt_fr(cnn_m['macro_f1'] * 100)} %"
+    ft_map_fr = f"{_fmt_fr(yolo_ft['best_map50'] * 100)} %"
+    prod_map50_fr = f"{_fmt_fr(yolo_prod['map50'] * 100)} %"
+    prod_map95_fr = f"{_fmt_fr(yolo_prod['map50_95'] * 100)} %"
+    prod_f1_fr = f"{_fmt_fr(yolo_prod['macro_f1'] * 100)} %"
+    prod_ms_fr = f"{_fmt_fr(yolo_prod['ms_per_page'])} ms"
     total_test_inst = sum(ds["test_class_counts"].values())
 
-    # ------------------------------------------------------------------
-    # SLIDE 1: COVER SLIDE (DARK NAVY HERO)
-    # ------------------------------------------------------------------
+    # ==================================================================
+    # SLIDE 1: EXECUTIVE INSTITUTIONAL COVER SLIDE
+    # ==================================================================
     s1 = prs.slides.add_slide(blank)
-    _set_bg(s1, C_NAVY)
+    _set_bg(s1, C_BG)
+
+    # Top Institutional Navy Header Banner
+    top_bar = s1.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(0.74)
+    )
+    top_bar.fill.solid()
+    top_bar.fill.fore_color.rgb = C_NAVY
+    top_bar.line.fill.background()
+
+    accent_strip = s1.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, Inches(0), Inches(0.74), Inches(13.333), Inches(0.05)
+    )
+    accent_strip.fill.solid()
+    accent_strip.fill.fore_color.rgb = C_BLUE
+    accent_strip.line.fill.background()
+
     _add_textbox(
-        s1, 0.65, 0.55, 6.2, 0.35,
-        "EMSI  ·  PROJET DEEP LEARNING  ·  5IIR-DDSI (SUJET 9)",
-        size=11, bold=True, color=RGBColor(96, 165, 250),
+        s1,
+        0.60,
+        0.19,
+        7.8,
+        0.36,
+        "ÉCOLE MAROCAINE DES SCIENCES DE L'INGÉNIEUR (EMSI)  ·  DÉPARTEMENT IIR",
+        size=11.0,
+        bold=True,
+        color=C_WHITE,
     )
     _add_textbox(
-        s1, 0.65, 1.00, 6.1, 1.85,
+        s1,
+        8.50,
+        0.19,
+        4.23,
+        0.36,
+        "5IIR — FILIÈRE DDSI  |  2026 – 2027",
+        size=10.5,
+        bold=True,
+        color=RGBColor(147, 197, 253),
+        align=PP_ALIGN.RIGHT,
+    )
+
+    # Subject Pill Badge
+    pill = s1.shapes.add_shape(
+        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.60), Inches(0.98), Inches(4.45), Inches(0.36)
+    )
+    pill.adjustments[0] = 0.5
+    pill.fill.solid()
+    pill.fill.fore_color.rgb = C_BLUE_SOFT
+    pill.line.color.rgb = C_BLUE
+    pill.line.width = Pt(1.0)
+    _add_textbox(
+        s1,
+        0.72,
+        1.03,
+        4.20,
+        0.28,
+        "PROJET DE DEEP LEARNING  ·  SUJET OFFICIEL N° 9",
+        size=9.8,
+        bold=True,
+        color=C_PRIMARY,
+    )
+
+    # Main Title & StudyLens Subtitle
+    _add_textbox(
+        s1,
+        0.60,
+        1.42,
+        12.13,
+        1.05,
         "Application de compréhension visuelle et d'indexation automatique de documents PDF",
-        size=25, bold=True, color=C_WHITE,
+        size=25.5,
+        bold=True,
+        color=C_NAVY,
     )
     _add_textbox(
-        s1, 0.65, 2.95, 6.0, 1.05,
-        "StudyLens — Architecture double-CNN commutable (CNN 4-Blocs From Scratch + YOLOv8m-DocLayNet) pour la segmentation, la recherche par type et le saut direct aux pages.",
-        size=12, color=RGBColor(203, 213, 225),
+        s1,
+        0.60,
+        2.50,
+        12.13,
+        0.55,
+        "StudyLens — Architecture convolutive hybride (CNN 4-blocs personnalisé & YOLOv8m-DocLayNet) pour la segmentation structurelle, la recherche par type de contenu et la navigation directe aux pages.",
+        size=12.0,
+        color=C_BODY,
     )
+
+    # 4-Stage Real Visual Showcase Strip (inspired by EMSI Reference Cover)
+    showcase_card = s1.shapes.add_shape(
+        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.60), Inches(3.15), Inches(12.13), Inches(2.68)
+    )
+    showcase_card.adjustments[0] = 0.03
+    showcase_card.fill.solid()
+    showcase_card.fill.fore_color.rgb = C_WHITE
+    showcase_card.line.color.rgb = C_BORDER
+    showcase_card.line.width = Pt(1.2)
+    _add_picture_fitted(
+        s1, figs / "fig00_cover_showcase.png", 0.72, 3.23, 11.89, 2.52
+    )
+
+    # Bottom Presenter Metadata Card + 3 Headline KPI Cards
     _add_card(
-        s1, 0.65, 4.25, 5.9, 1.65,
-        title="ÉQUIPE & ENCADREMENT ACADÉMIQUE",
+        s1,
+        0.60,
+        6.00,
+        6.15,
+        1.20,
+        title="PRÉSENTÉ PAR & ENCADREMENT PÉDAGOGIQUE",
         lines=[
-            "Réalisé par :  [Nom & Prénom Étudiant 1]  ·  [Étudiant 2]",
-            "Encadré par :  [Pr. Nom de l'Encadrant]",
-            "Filière :  5ème Année Ingénierie Informatique & Réseaux (5IIR — DDSI)",
-            "Année universitaire :  2026 – 2027",
+            "Réalisé par :  [Nom & Prénom Étudiant 1]  ·  [Nom & Prénom Étudiant 2]",
+            "Encadré par :  [Pr. Nom de l'Encadrant]  —  Module Deep Learning (5IIR-DDSI)",
         ],
-        fill_color=C_NAVY_CARD,
-        border_color=RGBColor(51, 65, 85),
-        accent_color=C_BLUE,
-        title_color=RGBColor(147, 197, 253),
-        body_color=C_WHITE,
-        title_size=11,
-        body_size=10.5,
+        fill_color=C_WHITE,
+        border_color=C_BORDER,
+        accent_color=C_PRIMARY,
+        title_color=C_PRIMARY,
+        body_color=C_TEXT,
+        title_size=10.5,
+        body_size=10.8,
+        para_space=3.0,
     )
-    _add_kpi_box(s1, 0.65, 6.12, 1.88, 0.92, prod_map50_pct, "mAP@50 Validation", val_color=C_EMERALD, fill_color=C_NAVY_CARD)
-    _add_kpi_box(s1, 2.66, 6.12, 1.88, 0.92, "2 Modèles", "CNN Commutables Live", val_color=RGBColor(96, 165, 250), fill_color=C_NAVY_CARD)
-    _add_kpi_box(s1, 4.67, 6.12, 1.88, 0.92, prod_ms, "Latence RTX 3060", val_color=C_AMBER, fill_color=C_NAVY_CARD)
-
-    frame1 = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(6.80), Inches(0.75), Inches(5.95), Inches(5.75))
-    frame1.adjustments[0] = 0.03
-    frame1.fill.solid()
-    frame1.fill.fore_color.rgb = C_NAVY_CARD
-    frame1.line.color.rgb = RGBColor(71, 85, 105)
-    _add_picture_fitted(s1, assets / "ui_overview.png", 6.92, 0.88, 5.71, 5.10)
-    _add_textbox(
-        s1, 6.92, 6.05, 5.71, 0.35,
-        "Interface réelle StudyLens en production : segmentation CNN multi-colonnes, sommaire visuel et sélecteur de modèle.",
-        size=9.2, color=RGBColor(148, 163, 184), align=PP_ALIGN.CENTER,
+    _add_kpi_box(
+        s1, 6.95, 6.00, 1.85, 1.20, prod_map50_fr, "mAP@50 Validation", val_color=C_EMERALD
+    )
+    _add_kpi_box(
+        s1, 8.92, 6.00, 1.85, 1.20, "2 Modèles", "CNN Commutables", val_color=C_BLUE
+    )
+    _add_kpi_box(
+        s1, 10.88, 6.00, 1.85, 1.20, prod_ms_fr, "Inférence RTX 3060", val_color=C_AMBER
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 2: INTRODUCTION
-    # ------------------------------------------------------------------
+    # ==================================================================
+    # SLIDE 2: INTRODUCTION & CONTEXTE
+    # ==================================================================
     s2 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s2, 2, "Introduction", "Analyser visuellement les documents PDF comme des images")
+    _add_header_and_footer(
+        s2, 2, "Introduction", "Analyser visuellement les documents PDF comme des images"
+    )
     cards_s2 = [
-        ("Vision spatiale vs Texte brut", [
-            "Un PDF stocke des glyphes isolés sans structure explicite.",
-            "Convertir chaque page en image RGB (150 DPI) préserve les colonnes, les grilles de tableaux, les figures et la hiérarchie visuelle."
-        ], C_BLUE),
-        ("Segmentation & Classification CNN", [
-            "Les réseaux convolutifs détectent simultanément les coordonnées [x1, y1, x2, y2] et la classe sémantique.",
-            "Identification fine : Titres, Paragraphes, Tableaux, Figures, Listes, Formules et Légendes."
-        ], C_INDIGO),
-        ("Double architecture commutable", [
-            "Étude rigoureuse comparant un CNN 4-blocs conçu from scratch et un détecteur multi-échelle YOLOv8.",
-            "L'utilisateur bascule en 1 clic dans l'interface vers le meilleur modèle (YOLOv8m-DocLayNet ★)."
-        ], C_EMERALD),
-        ("Indexation & Saut instantané", [
-            "Chaque région détectée est découpée en vignette, extraite en texte (avec secours OCR Tesseract) et indexée sous SQLite FTS5.",
-            "Filtrage immédiat par type de contenu et navigation directe vers la page exacte."
-        ], C_AMBER),
+        (
+            "Vision spatiale vs Extraction textuelle brute",
+            [
+                "Un document PDF stocke des coordonnées de caractères isolés sans balisage structurel explicite.",
+                "Convertir chaque page en image RGB (150 DPI) préserve les colonnes, l'alignement des tableaux, les figures scientifiques et la hiérarchie typographique.",
+            ],
+            C_BLUE,
+        ),
+        (
+            "Segmentation et classification par CNN",
+            [
+                "Les réseaux de neurones convolutifs prédisent simultanément les boîtes englobantes [x1, y1, x2, y2] et la classe sémantique.",
+                "Identification automatique des Titres, Paragraphes, Tableaux, Figures, Listes, Formules mathématiques et Légendes.",
+            ],
+            C_INDIGO,
+        ),
+        (
+            "Double moteur CNN interactif et commutable",
+            [
+                "Démarche comparative combinant un classifieur CNN à 4 blocs conçu de zéro et un détecteur multi-échelle YOLOv8.",
+                "L'utilisateur sélectionne et compare en un clic le modèle optimal (YOLOv8m-DocLayNet ★) directement dans l'interface.",
+            ],
+            C_EMERALD,
+        ),
+        (
+            "Indexation visuelle et navigation directe",
+            [
+                "Chaque région localisée est découpée en vignette haute résolution, extraite en texte (avec secours OCR Tesseract) et indexée sous SQLite FTS5.",
+                "Filtrage instantané par catégorie et saut direct vers la page et la zone exactes.",
+            ],
+            C_AMBER,
+        ),
     ]
     for i, (ct, cl, acc) in enumerate(cards_s2):
         cx = 0.60 + (i % 2) * 6.15
-        cy = 1.35 + (i // 2) * 2.10
-        _add_card(s2, cx, cy, 5.98, 1.92, title=ct, lines=cl, accent_color=acc)
+        cy = 1.32 + (i // 2) * 2.12
+        _add_card(
+            s2, cx, cy, 5.98, 1.96, title=ct, lines=cl, accent_color=acc, title_size=14.2, body_size=11.4
+        )
 
-    _add_kpi_box(s2, 0.60, 5.68, 2.90, 1.15, "11 → 7", "Classes DocLayNet → Filtres UI", C_INDIGO)
-    _add_kpi_box(s2, 3.68, 5.68, 2.90, 1.15, f"{cnn_m['total_parameters']:,}".replace(",", " "), "Paramètres (CNN 4-Blocs Scratch)", C_BLUE)
-    _add_kpi_box(s2, 6.76, 5.68, 2.90, 1.15, "25,9 M", "Paramètres (YOLOv8m-DocLayNet)", C_EMERALD)
-    _add_kpi_box(s2, 9.83, 5.68, 2.90, 1.15, prod_map50_pct, "mAP@50 sur 200 pages Test", C_AMBER)
+    _add_kpi_box(s2, 0.60, 5.66, 2.90, 1.18, "11 → 7", "Classes DocLayNet → Catégories UI", C_INDIGO)
+    _add_kpi_box(s2, 3.68, 5.66, 2.90, 1.18, f"{cnn_m['total_parameters']:,}".replace(",", " "), "Paramètres (CNN 4-Blocs)", C_BLUE)
+    _add_kpi_box(s2, 6.76, 5.66, 2.90, 1.18, "25,9 M", "Paramètres (YOLOv8m)", C_EMERALD)
+    _add_kpi_box(s2, 9.83, 5.66, 2.90, 1.18, prod_map50_fr, "Précision mAP@50 (Test)", C_AMBER)
 
-    # ------------------------------------------------------------------
-    # SLIDE 3: PROBLÉMATIQUE ET OBJECTIFS
-    # ------------------------------------------------------------------
+    # ==================================================================
+    # SLIDE 3: PLAN DE LA PRÉSENTATION (SOMMAIRE STRUCTURÉ)
+    # ==================================================================
     s3 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s3, 3, "Problématique et Objectifs", "Défis scientifiques de l'analyse documentaire et objectifs du Sujet 9")
+    _add_header_and_footer(
+        s3, 3, "Plan de la Présentation", "Articulation scientifique et technique de la soutenance"
+    )
+    plan_sections = [
+        (
+            "01  ·  Problématique & Objectifs",
+            "Diapositives 02 – 04",
+            "Limites du traitement textuel linéaire, défis visuels des documents hétérogènes et cahier des charges du Sujet 9.",
+            C_BLUE,
+        ),
+        (
+            "02  ·  Architecture & Ingénierie Logicielle",
+            "Diapositives 05 – 06",
+            "Conception globale Offline / Online, architecture modulaire (FastAPI, SQLite FTS5, React 19) et conteneurisation Docker.",
+            C_INDIGO,
+        ),
+        (
+            "03  ·  Données DocLayNet & Prétraitement",
+            "Diapositives 07 – 09",
+            "Corpus officiel IBM DocLayNet v1.1 (80 863 pages), stratification multi-domaine (800 / 200 pages) et rendu matriciel PyMuPDF + OCR.",
+            C_EMERALD,
+        ),
+        (
+            "04  ·  Modélisation Convolutive (Double CNN)",
+            "Diapositives 10 – 12",
+            "Classifieur StudyLensRegionCNN entraîné de zéro (Grad-CAM), détection multi-échelle YOLOv8m (PAN-FPN) et protocole Transfer Learning.",
+            C_PRIMARY,
+        ),
+        (
+            "05  ·  Résultats & Évaluation Quantitative",
+            "Diapositives 13 – 15",
+            "Courbes d'apprentissage sur GPU RTX 3060, progression des trois modèles, matrice de confusion normalisée et analyse qualitative.",
+            C_AMBER,
+        ),
+        (
+            "06  ·  Application StudyLens, Limites & Bilan",
+            "Diapositives 16 – 20",
+            "Sélection interactive du modèle en direct, recherche visuelle par type, limites critiques, perspectives RAG et bibliographie.",
+            C_ROSE,
+        ),
+    ]
+    for idx, (pt, prange, pdesc, pcol) in enumerate(plan_sections):
+        col = idx % 2
+        row = idx // 2
+        px = 0.60 + col * 6.15
+        py = 1.35 + row * 1.84
+        _add_card(
+            s3,
+            px,
+            py,
+            5.98,
+            1.66,
+            title=f"{pt}   [{prange}]",
+            lines=[pdesc],
+            accent_color=pcol,
+            title_color=pcol,
+            body_color=C_BODY,
+            title_size=13.2,
+            body_size=11.2,
+        )
+
+    # ==================================================================
+    # SLIDE 4: PROBLÉMATIQUE ET OBJECTIFS
+    # ==================================================================
+    s4 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s4, 4, "Problématique et Objectifs", "Défis de la compréhension visuelle et objectifs du Sujet 9"
+    )
     _add_card(
-        s3, 0.60, 1.38, 5.75, 5.42,
-        title="La problématique technique",
+        s4,
+        0.60,
+        1.35,
+        5.80,
+        5.48,
+        title="Verrous scientifiques et techniques",
         lines=[
-            "• Perte de structure à l'extraction texte : dans les articles à 2 colonnes ou rapports financiers, les paragraphes s'entremêlent et les tableaux perdent leurs alignements.",
+            "1. Destruction de la mise en page lors de l'extraction texte :",
+            "   Les articles à double colonne entremêlent leurs lignes et les tableaux perdent leur structure matricielle.",
             "",
-            "• Rapports d'aspect extrêmes : une formule ou une note de bas de page occupe < 2% de la hauteur, alors qu'un tableau ou schéma couvre 60% de la page.",
+            "2. Forte disparité d'échelle géométrique :",
+            "   Une équation ou note de bas de page occupe moins de 2 % de la page contre 60 % pour un tableau complet.",
             "",
-            "• Ambiguïté visuelle locale : isolée de son contexte de page, une courte ligne de texte peut être un titre, une légende ou un item de liste.",
+            "3. Ambiguïté locale hors contexte :",
+            "   Observée isolément, une courte ligne de texte peut correspondre à un titre, une légende ou un élément de liste.",
             "",
-            "• Exigence de réactivité : l'indexation visuelle, le filtrage par type et le changement de modèle doivent s'exécuter en quelques dizaines de millisecondes.",
+            "4. Latence et résilience en production :",
+            "   Supporter aussi bien les PDF natifs que les pages scannées tout en garantissant une réponse fluide sur GPU personnel.",
         ],
         accent_color=C_ROSE,
-        fill_color=C_WHITE,
-        title_size=15,
-        body_size=11,
+        title_size=15.0,
+        body_size=11.0,
+        para_space=3.5,
     )
     objs = [
-        ("1. Corpus officiel multi-domaine", "Constituer un pipeline reproductible sur IBM DocLayNet v1.1 (800 pages d'entraînement stratifiées et 200 pages de test inédites couvrant les 11 classes)."),
-        ("2. Conception & comparaison de CNN", "Entraîner un CNN 4-blocs from scratch (avec Grad-CAM), réaliser un Transfer Learning YOLOv8s local, et évaluer le modèle complet YOLOv8m-DocLayNet."),
-        ("3. Indexation visuelle hybride + OCR", "Extraire les vignettes visuelles des régions, le texte natif PyMuPDF avec bascule automatique vers Tesseract OCR pour les documents scannés."),
-        ("4. Application web StudyLens prête pour la production", "Offrir l'exploration visuelle SVG, le filtrage par type, la recherche FTS5, le saut direct à la page et le choix interactif du modèle CNN."),
+        (
+            "Objectif 1 — Pipeline de données officiel sans fuite",
+            "Extraire un sous-ensemble stratifié multi-domaine depuis IBM DocLayNet v1.1 (800 pages d'entraînement, 200 pages de test indépendantes).",
+        ),
+        (
+            "Objectif 2 — Conception et étude comparative de CNN",
+            "Entraîner un CNN 4-blocs de zéro avec explicabilité Grad-CAM, valider le Transfer Learning YOLOv8s et déployer YOLOv8m-DocLayNet.",
+        ),
+        (
+            "Objectif 3 — Indexation visuelle SQLite FTS5 & secours OCR",
+            "Sauvegarder les vignettes découpées, ordonner la lecture multi-colonnes et activer automatiquement Tesseract OCR sur les zones scannées.",
+        ),
+        (
+            "Objectif 4 — Plateforme web interactive avec choix du modèle",
+            "Permettre le filtrage par type, la recherche plein-texte, le saut direct à la page et la bascule en un clic entre modèles CNN.",
+        ),
     ]
     for idx, (ot, od) in enumerate(objs):
         _add_card(
-            s3, 6.58, 1.38 + idx * 1.38, 6.15, 1.26,
-            title=ot, lines=[od], accent_color=C_BLUE if idx % 2 == 0 else C_EMERALD,
-            title_size=12.5, body_size=10.2,
+            s4,
+            6.60,
+            1.35 + idx * 1.39,
+            6.13,
+            1.28,
+            title=ot,
+            lines=[od],
+            accent_color=C_BLUE if idx % 2 == 0 else C_EMERALD,
+            title_size=12.8,
+            body_size=10.6,
         )
 
-    # ------------------------------------------------------------------
-    # SLIDE 4: ARCHITECTURE DU SYSTÈME
-    # ------------------------------------------------------------------
-    s4 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s4, 4, "Architecture du Système", "Architecture globale : expérimentation Offline et moteur Online multi-CNN")
-    _add_textbox(s4, 0.60, 1.28, 12.0, 0.32, "VOLET OFFLINE  ·  Pipeline Deep Learning PyTorch & Notebook (ml/ & notebooks/)", size=11.5, bold=True, color=C_INDIGO)
+    # ==================================================================
+    # SLIDE 5: ARCHITECTURE GLOBALE DU SYSTÈME
+    # ==================================================================
+    s5 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s5, 5, "Architecture du Système", "Pipeline global : expérimentation Offline et moteur Online multi-CNN"
+    )
+    _add_textbox(
+        s5, 0.60, 1.25, 12.13, 0.30,
+        "VOLET OFFLINE  ·  Entraînement, Transfer Learning et Évaluation Reproductible (ml/ & notebooks/)",
+        size=11.5, bold=True, color=C_INDIGO,
+    )
     _add_step_chain(
-        s4, 1.65,
+        s5,
+        1.60,
         [
-            ("DocLayNet v1.1", "800 pages train + 200 pages test (Parquet IBM)"),
-            ("Prétraitement", "Pages 1024×1024 & 3 336 crops 224×224"),
-            ("CNN 4-Blocs Scratch", f"422k params · {cnn_acc_pct} Acc · Grad-CAM"),
-            ("Transfer Learning", f"YOLOv8s (12 époques · {ft_map_pct} mAP@50)"),
-            ("Benchmark Production", f"YOLOv8m 80k pages · {prod_map50_pct} mAP@50"),
+            ("DocLayNet v1.1", "800p Train + 200p Test multi-domaine"),
+            ("Prétraitement", "Pages 1024² & 3 336 vignettes 224²"),
+            ("CNN 4-Blocs", f"422k params · {cnn_acc_fr} Acc · Grad-CAM"),
+            ("Transfer Learning", f"YOLOv8s (12 époques · {ft_map_fr} mAP)"),
+            ("Modèle Production", f"YOLOv8m 69k train · {prod_map50_fr} mAP@50"),
         ],
         accent=C_INDIGO,
-        h=1.42,
+        h=1.32,
     )
+
     _add_card(
-        s4, 0.60, 3.30, 12.13, 0.62,
-        lines=["Export & Intégration Directe  →  models/yolov8m-doclaynet.pt (Recommandé ★)  +  models/custom_region_cnn.pt (CNN 4-Blocs) chargés dynamiquement par VisionEngine"],
+        s5,
+        0.60,
+        3.08,
+        12.13,
+        0.66,
+        lines=[
+            "Pont d'intégration directe  →  Les deux checkpoints (models/yolov8m-doclaynet.pt ★ et models/custom_region_cnn.pt) sont chargés par VisionEngine et commutables à chaud via l'API."
+        ],
         fill_color=C_BLUE_SOFT,
         border_color=C_BLUE,
         body_color=C_PRIMARY,
-        body_size=10.8,
-    )
-    _add_textbox(s4, 0.60, 4.12, 12.0, 0.32, "VOLET ONLINE  ·  Application Web StudyLens en Production (FastAPI + SQLite FTS5 + React)", size=11.5, bold=True, color=C_EMERALD)
-    _add_step_chain(
-        s4, 4.48,
-        [
-            ("Upload / Sélection PDF", "Validation binaire & stockage canonique"),
-            ("Rendu PyMuPDF", "Conversion 150 DPI en images RGB nettes"),
-            ("Inférence Commutable", "YOLOv8m ★ | Custom CNN | Hybride"),
-            ("Indexation & OCR", "Vignettes PNG + Texte/Tesseract + FTS5"),
-            ("Explorateur React", "Filtres par type, Grad-CAM & Saut page"),
-        ],
-        accent=C_EMERALD,
-        h=1.45,
-    )
-    _add_textbox(
-        s4, 0.60, 6.18, 12.13, 0.65,
-        "Point clé d'ingénierie : toutes les détections dès confiance ≥ 0.20 sont persistées dans SQLite, permettant à l'utilisateur de déplacer le curseur de confiance (20%–90%) instantanément côté navigateur sans ré-exécuter le GPU, ou de ré-analyser un PDF avec un autre modèle CNN en 1 clic.",
-        size=10.2, color=C_MUTED,
+        body_size=11.0,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 5: STRUCTURE DU PROJET
-    # ------------------------------------------------------------------
-    s5 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s5, 5, "Structure du Projet", "Organisation modulaire et bonnes pratiques de production")
+    _add_textbox(
+        s5, 0.60, 3.90, 12.13, 0.30,
+        "VOLET ONLINE  ·  Application Web StudyLens en Production (FastAPI + SQLite FTS5 + React 19)",
+        size=11.5, bold=True, color=C_EMERALD,
+    )
+    _add_step_chain(
+        s5,
+        4.25,
+        [
+            ("Réception PDF", "Validation %PDF, ouverture PyMuPDF"),
+            ("Rendu Image", "Pixmap 150 DPI RGB haute netteté"),
+            ("Moteur CNN", "YOLOv8m ★ | Custom CNN | Hybride"),
+            ("Index & OCR", "Crops PNG + Texte/Tesseract + FTS5"),
+            ("Interface React", "Filtres par type, Grad-CAM & Saut"),
+        ],
+        accent=C_EMERALD,
+        h=1.32,
+    )
+
+    _add_card(
+        s5,
+        0.60,
+        5.75,
+        5.98,
+        1.12,
+        title="Filtrage dynamique sans latence GPU",
+        lines=[
+            "Les régions détectées dès confiance ≥ 0,20 sont indexées en base, autorisant un ajustement instantané du curseur (20 %–90 %) côté client."
+        ],
+        accent_color=C_BLUE,
+        title_size=12.0,
+        body_size=10.2,
+    )
+    _add_card(
+        s5,
+        6.75,
+        5.75,
+        5.98,
+        1.12,
+        title="Ré-analyse comparative en un clic",
+        lines=[
+            "L'endpoint POST /api/documents/{id}/reanalyze permet de basculer un document ouvert entre le CNN 4-blocs, le mode Hybride et YOLOv8m."
+        ],
+        accent_color=C_EMERALD,
+        title_size=12.0,
+        body_size=10.2,
+    )
+
+    # ==================================================================
+    # SLIDE 6: STRUCTURE DU PROJET
+    # ==================================================================
+    s6 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s6, 6, "Structure du Projet", "Architecture logicielle modulaire et industrialisation"
+    )
     tree_lines = [
         "StudyLens/",
         "├─ backend/app/",
-        "│  ├─ main.py              # API FastAPI, CORS, santé, SPA",
-        "│  ├─ vision_engine.py     # Rendu PDF, YOLOv8m, tri 2-col, OCR",
-        "│  ├─ custom_cnn_model.py  # StudyLensRegionCNN + Grad-CAM",
-        "│  ├─ database.py          # SQLite WAL + index virtuel FTS5",
+        "│  ├─ main.py              # FastAPI, middleware temps, santé",
+        "│  ├─ vision_engine.py     # Rendu 150 DPI, YOLO/CNN, OCR",
+        "│  ├─ custom_cnn_model.py  # StudyLensRegionCNN & Grad-CAM",
+        "│  ├─ database.py          # SQLite WAL + recherche FTS5",
         "│  └─ routes/              # upload, reanalyze, regions, export",
         "├─ frontend/src/           # React 19 + TypeScript + Tailwind",
-        "│  ├─ components/          # TopNav, PageVisionStage, GradCAM...",
-        "│  └─ __tests__/           # Tests composants Vitest",
-        "├─ ml/                     # Pipeline DocLayNet, CNN, figures FR",
+        "│  ├─ components/          # TopNav, PageVisionStage, GradCAM",
+        "│  └─ __tests__/           # Tests unitaires Vitest",
+        "├─ ml/                     # Scripts DocLayNet, CNN, figures FR",
         "├─ notebooks/              # StudyLens_CNN_Experiments.ipynb",
         "├─ models/                 # custom_region_cnn.pt & yolov8m.pt",
-        "├─ presentation/           # Générateur .pptx & captures live",
+        "├─ presentation/           # Générateur PPTX & captures E2E",
         "└─ Dockerfile · docker-compose.yml · Makefile · start.sh",
     ]
     _add_card(
-        s5, 0.60, 1.38, 6.05, 5.42,
-        title="Arborescence du dépôt GitHub",
+        s6,
+        0.60,
+        1.35,
+        6.05,
+        5.48,
+        title="Organisation du dépôt GitHub",
         lines=tree_lines,
         fill_color=C_CODE_BG,
         border_color=C_NAVY_CARD,
         title_color=RGBColor(147, 197, 253),
         body_color=C_CODE_FG,
-        title_size=12.5,
-        body_size=9.5,
+        title_size=13.0,
+        body_size=9.8,
+        para_space=3.5,
         font=FONT_MONO,
     )
     mod_cards = [
-        ("backend/  ·  API & Moteur de Vision", "Architecture découplée sous Python 3.12 (uv), validation stricte des PDF, tri de lecture multi-colonnes, secours OCR Tesseract et tests d'intégration Pytest.", C_BLUE),
-        ("frontend/  ·  Interface Explorateur Visuel", "SPA React 19 typée TypeScript : calque vectoriel SVG interactif, galerie de vignettes Tableaux/Figures, sélecteur de modèle CNN et modale Grad-CAM.", C_INDIGO),
-        ("ml/ & notebooks/  ·  Traçabilité Scientifique", "Scripts déterministes (seed 42) téléchargeant les shards Parquet officiels DocLayNet v1.1, entraînant les réseaux et générant toutes les figures et le notebook exécuté.", C_EMERALD),
-        ("Déploiement & Qualité Logicielle", "Conteneurisation multi-étapes (Dockerfile + docker-compose.yml), lanceur unifié ./start.sh, tests E2E navigateur Playwright et poids custom_region_cnn.pt versionnés.", C_AMBER),
+        (
+            "backend/  ·  API REST & Moteur de Vision",
+            "Environnement Python 3.12 isolé via uv, validation stricte des fichiers PDF, tri de lecture multi-colonnes, secours OCR automatique et suite Pytest.",
+            C_BLUE,
+        ),
+        (
+            "frontend/  ·  Explorateur Visuel Interactif",
+            "Application React 19 typée : superposition vectorielle SVG des boîtes CNN, galeries visuelles de tableaux/figures, sélecteur de modèle et modale Grad-CAM.",
+            C_INDIGO,
+        ),
+        (
+            "ml/ & notebooks/  ·  Reproductibilité Expérimentale",
+            "Pipeline déterministe (graine 42) sur les fichiers Parquet officiels DocLayNet v1.1, générant les métriques JSON, les graphiques français et le notebook exécuté.",
+            C_EMERALD,
+        ),
+        (
+            "Industrialisation & Accessibilité Open-Source",
+            "Conteneurisation multi-étapes Docker, lanceur ./start.sh, tests navigateur Playwright et inclusion directe des poids custom_region_cnn.pt (1,7 Mo).",
+            C_AMBER,
+        ),
     ]
     for i, (mt, md, mc) in enumerate(mod_cards):
-        _add_card(s5, 6.85, 1.38 + i * 1.38, 5.88, 1.26, title=mt, lines=[md], accent_color=mc, title_size=12, body_size=9.8)
+        _add_card(
+            s6, 6.85, 1.35 + i * 1.39, 5.88, 1.28, title=mt, lines=[md], accent_color=mc, title_size=12.5, body_size=10.3
+        )
 
-    # ------------------------------------------------------------------
-    # SLIDE 6: DATASET ET CLASSES
-    # ------------------------------------------------------------------
-    s6 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s6, 6, "Dataset et Classes", "Jeu de données de référence : IBM DocLayNet v1.1 (Pfitzmann et al., KDD 2022)")
-    _add_card(s6, 0.60, 1.35, 8.25, 5.45, fill_color=C_WHITE)
-    _add_picture_fitted(s6, figs / "fig01_class_distribution_fr.png", 0.72, 1.45, 8.00, 5.25)
+    # ==================================================================
+    # SLIDE 7: JEU DE DONNÉES DOCLAYNET V1.1
+    # ==================================================================
+    s7 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s7, 7, "Jeu de Données", "Benchmark officiel IBM DocLayNet v1.1 (Pfitzmann et al., KDD 2022)"
+    )
+    _add_card(s7, 0.60, 1.35, 8.20, 5.48, fill_color=C_WHITE)
+    _add_picture_fitted(s7, figs / "fig01_class_distribution_fr.png", 0.70, 1.44, 8.00, 5.30)
 
-    _add_kpi_box(s6, 9.05, 1.35, 1.78, 1.05, "80 863", "Pages totales DocLayNet", C_PRIMARY)
-    _add_kpi_box(s6, 10.95, 1.35, 1.78, 1.05, "800 / 200", "Split local Train / Test", C_EMERALD)
-    _add_kpi_box(s6, 9.05, 2.52, 1.78, 1.05, "11", "Classes COCO natives", C_INDIGO)
-    _add_kpi_box(s6, 10.95, 2.52, 1.78, 1.05, f"{total_test_inst}", "Régions évaluées (Test)", C_AMBER)
+    _add_kpi_box(s7, 8.98, 1.35, 1.82, 1.08, "80 863", "Pages DocLayNet total", C_PRIMARY)
+    _add_kpi_box(s7, 10.91, 1.35, 1.82, 1.08, "800 / 200", "Split local Train / Test", C_EMERALD)
+    _add_kpi_box(s7, 8.98, 2.55, 1.82, 1.08, "11", "Classes structurelles", C_INDIGO)
+    _add_kpi_box(s7, 10.91, 2.55, 1.82, 1.08, f"{total_test_inst}", "Instances Test évaluées", C_AMBER)
 
     _add_card(
-        s6, 9.05, 3.72, 3.68, 3.08,
+        s7,
+        8.98,
+        3.76,
+        3.75,
+        3.07,
         title="Stratification multi-domaine",
         lines=[
-            "Contrairement à PubLayNet (limité aux articles biomédicaux), DocLayNet couvre 6 domaines : rapports financiers, articles scientifiques, lois, manuels, brevets et appels d'offres.",
+            "À la différence de PubLayNet (articles médicaux uniquement), DocLayNet couvre 6 domaines : finance, science, manuels, lois, brevets et appels d'offres.",
             "",
-            "Notre échantillonnage combine rapports financiers et articles scientifiques pour garantir une forte représentation des Formules, Tableaux, Figures et Titres sans aucune fuite entre Train et Test.",
+            "Notre split d'entraînement combine rapports financiers et articles scientifiques afin de garantir une représentation équilibrée des Formules (779), Tableaux (271) et Figures (370).",
         ],
         accent_color=C_BLUE,
-        title_size=12,
-        body_size=9.7,
+        title_size=12.8,
+        body_size=10.2,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 7: EXEMPLES VISUELS DU DATASET
-    # ------------------------------------------------------------------
-    s7 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s7, 7, "Exemples Visuels du Dataset", "Pages réelles issues de DocLayNet v1.1 avec annotations Ground Truth")
-    _add_card(s7, 0.60, 1.35, 8.75, 5.45, fill_color=C_WHITE)
-    _add_picture_fitted(s7, figs / "fig02_ground_truth_grid_fr.png", 0.72, 1.45, 8.50, 5.25)
+    # ==================================================================
+    # SLIDE 8: EXEMPLES VISUELS ANNOTÉS
+    # ==================================================================
+    s8 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s8, 8, "Exemples du Dataset", "Pages réelles annotées issues de DocLayNet v1.1 (Vérité Terrain)"
+    )
+    _add_card(s8, 0.60, 1.35, 8.65, 5.48, fill_color=C_WHITE)
+    _add_picture_fitted(s8, figs / "fig02_ground_truth_grid_fr.png", 0.70, 1.44, 8.45, 5.30)
 
     _add_card(
-        s7, 9.52, 1.35, 3.21, 5.45,
-        title="Ce que le modèle doit apprendre",
+        s8,
+        9.42,
+        1.35,
+        3.31,
+        5.48,
+        title="Taxonomie et correspondance UI",
         lines=[
-            "• Images 1025×1025 RGB annotées manuellement par des experts.",
+            "Pages haute définition 1025×1025 RGB annotées au format COCO :",
             "",
-            "• Variété structurelle : mises en page à 1, 2 ou 3 colonnes, tableaux financiers sans bordures verticales, équations numérotées et graphiques.",
+            "• Title & Section-header → Title",
+            "• Text → Paragraph",
+            "• Table → Table",
+            "• Picture → Figure",
+            "• List-item → List",
+            "• Formula → Formula",
+            "• Caption, Footnote, Headers → Caption",
             "",
-            "• Regroupement sémantique UI :",
-            "  - Title + Section-header → Title",
-            "  - Text → Paragraph",
-            "  - Table → Table",
-            "  - Picture → Figure",
-            "  - List-item → List",
-            "  - Formula → Formula",
-            "  - Caption/Header/Footer → Caption",
+            "StudyLens conserve en base à la fois la classe fine (11 labels) et la catégorie fonctionnelle (7 filtres).",
         ],
         accent_color=C_INDIGO,
-        title_size=12.5,
-        body_size=9.8,
+        title_size=12.8,
+        body_size=10.3,
+        para_space=3.5,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 8: PIPELINE DE PRÉTRAITEMENT
-    # ------------------------------------------------------------------
-    s8 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s8, 8, "Prétraitement Visuel", "Du document PDF brut aux tenseurs d'entrée des deux modèles CNN")
+    # ==================================================================
+    # SLIDE 9: PIPELINE DE PRÉTRAITEMENT VISUEL
+    # ==================================================================
+    s9 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s9, 9, "Prétraitement Visuel", "Transformation d'un fichier PDF en tenseurs d'entrée convolutifs"
+    )
     _add_step_chain(
-        s8, 1.35,
+        s9,
+        1.34,
         [
-            ("Rendu Matriciel", "PyMuPDF get_pixmap(dpi=150) en RGB sans canal alpha"),
-            ("Letterbox 1024²", "Redimensionnement bilinéaire conservant le ratio d'aspect"),
-            ("Normalisation", "Pixels convertis en float32 ∈ [0, 1] (YOLO) ou ImageNet (CNN)"),
-            ("Tri de Lecture", "Détection des bandeaux larges puis tri Colonne Gauche → Droite"),
-            ("Crops & Secours OCR", "Découpe PNG haute netteté + texte PyMuPDF ou Tesseract OCR"),
+            ("Rendu 150 DPI", "Conversion PyMuPDF en image RGB"),
+            ("Letterbox 1024²", "Redimensionnement sans distorsion"),
+            ("Normalisation", "Mise à l'échelle float32 ∈ [0, 1]"),
+            ("Tri Multi-Colonnes", "Ordonnancement gauche → droite"),
+            ("Extraction & OCR", "Texte natif ou secours Tesseract"),
         ],
         accent=C_BLUE,
-        h=1.25,
+        h=1.22,
     )
-    _add_card(s8, 0.60, 2.80, 7.15, 4.02, fill_color=C_WHITE)
-    _add_picture_fitted(s8, figs / "fig03_preprocessing_pipeline_fr.png", 0.70, 2.90, 6.95, 3.82)
+    _add_card(s9, 0.60, 2.74, 7.05, 4.10, fill_color=C_WHITE)
+    _add_picture_fitted(s9, figs / "fig03_preprocessing_pipeline_fr.png", 0.70, 2.84, 6.85, 3.90)
 
-    code_s8 = [
-        "# backend/app/vision_engine.py — Rendu & Extraction hybride",
+    code_s9 = [
+        "# backend/app/vision_engine.py",
         "pix = page.get_pixmap(dpi=150, alpha=False)",
-        "preds = self.model.predict(page_img, imgsz=1024, conf=0.20, iou=0.45)",
-        "ordered = self.sort_regions_reading_order(raw_regions, width)",
+        "preds = self.model.predict(",
+        "    page_img, imgsz=1024, conf=0.20, iou=0.45",
+        ")",
+        "ordered = self.sort_regions_reading_order(raw, width)",
         "",
         "for reg in ordered:",
-        "    x1, y1, x2, y2 = self.clamp_bbox(reg['bbox_px'], width, height)",
-        "    crop_img = pil_page.crop((x1, y1, x2, y2))",
-        "    text = page.get_text('text', clip=clip_rect).strip()",
-        "    if len(text) < 3 and reg['label_raw'] in TEXT_BEARING_LABELS:",
-        "        text = pytesseract.image_to_string(crop_img)  # Fallback OCR",
+        "    x1, y1, x2, y2 = self.clamp_bbox(reg['bbox_px'], w, h)",
+        "    crop = pil_page.crop((x1, y1, x2, y2))",
+        "    text = page.get_text('text', clip=rect).strip()",
+        "    if len(text) < 3 and is_text_region(reg):",
+        "        text = pytesseract.image_to_string(crop)",
     ]
     _add_card(
-        s8, 7.92, 2.80, 4.81, 4.02,
-        title="Extrait du pipeline de production",
-        lines=code_s8,
+        s9,
+        7.82,
+        2.74,
+        4.91,
+        4.10,
+        title="Implémentation dans VisionEngine",
+        lines=code_s9,
         fill_color=C_CODE_BG,
         border_color=C_NAVY_CARD,
         title_color=RGBColor(147, 197, 253),
         body_color=C_CODE_FG,
-        title_size=11.5,
-        body_size=8.6,
+        title_size=12.0,
+        body_size=9.2,
+        para_space=3.0,
         font=FONT_MONO,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 9: ARCHITECTURE CNN 1 (CUSTOM 4-BLOCK CNN + GRAD-CAM)
-    # ------------------------------------------------------------------
-    s9 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s9, 9, "Architecture CNN 1 (From Scratch)", "Classifieur régional personnalisé StudyLensRegionCNN (4 blocs) et Grad-CAM")
+    # ==================================================================
+    # SLIDE 10: ARCHITECTURE CNN 1 (STUDYLENSREGIONCNN + GRAD-CAM)
+    # ==================================================================
+    s10 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s10, 10, "Architecture CNN 1 (From Scratch)", "Classifieur régional personnalisé StudyLensRegionCNN (4 blocs) et Grad-CAM"
+    )
     _add_step_chain(
-        s9, 1.32,
+        s10,
+        1.32,
         [
-            ("Entrée Crop", "224×224×3 RGB normalisé"),
-            ("Blocs Conv 1 & 2", "Conv 32 puis 64 · BN · ReLU · MaxPool → 56×56"),
-            ("Blocs Conv 3 & 4", "Conv 128 puis 256 · BN · ReLU · MaxPool → 14×14"),
+            ("Entrée Vignette", "Tenseur RGB 224×224×3"),
+            ("Blocs Conv 1–2", "Conv 32/64 · BN · ReLU · Pool → 56²"),
+            ("Blocs Conv 3–4", "Conv 128/256 · BN · ReLU · Pool → 14²"),
             ("Global AvgPool", " Agrégation spatiale 1×1×256"),
-            ("Tête Dense", "Linear(256→128) · Dropout(0.3) · Softmax(7)"),
+            ("Classifieur", "Dense(256→128) · Dropout · Softmax(7)"),
         ],
         accent=C_INDIGO,
-        h=1.12,
+        h=1.16,
     )
-    _add_card(s9, 0.60, 2.62, 7.65, 4.22, fill_color=C_WHITE)
-    _add_picture_fitted(s9, figs / "fig04_custom_cnn_gradcam_fr.png", 0.70, 2.70, 7.45, 4.06)
+    _add_card(s10, 0.60, 2.64, 7.55, 4.20, fill_color=C_WHITE)
+    _add_picture_fitted(s10, figs / "fig04_custom_cnn_gradcam_fr.png", 0.70, 2.72, 7.35, 4.04)
 
     _add_card(
-        s9, 8.42, 2.62, 4.31, 4.22,
-        title=f"Analyse du modèle ({cnn_m['total_parameters']:,} params)".replace(",", " "),
+        s10,
+        8.32,
+        2.64,
+        4.41,
+        4.20,
+        title=f"Bilan architectural ({cnn_m['total_parameters']:,} paramètres)".replace(",", " "),
         lines=[
-            f"• Exactitude validation : {cnn_acc_pct} (F1 Macro : {cnn_f1_pct}).",
-            f"• Excellente reconnaissance visuelle sur Formules ({cnn_m['per_class']['Formula']['f1']*100:.1f}% F1), Tableaux ({cnn_m['per_class']['Table']['f1']*100:.1f}% F1) et Figures ({cnn_m['per_class']['Figure']['f1']*100:.1f}% F1).",
+            f"• Exactitude sur jeu de validation : {cnn_acc_fr} (F1 Macro : {cnn_f1_fr}).",
+            f"• Performances élevées sur les structures visuelles marquées : Formules ({_fmt_fr(cnn_m['per_class']['Formula']['f1']*100)} %), Tableaux ({_fmt_fr(cnn_m['per_class']['Table']['f1']*100)} %) et Figures ({_fmt_fr(cnn_m['per_class']['Figure']['f1']*100)} %).",
             "",
-            "• Interprétabilité Grad-CAM (Bloc Conv 4) :",
-            "  - Tableaux : activation sur les intersections de lignes/colonnes.",
-            "  - Paragraphes : activation régulière sur les bandes horizontales.",
-            "  - Titres : forte réponse sur les caractères gras et marges blanches.",
+            "• Analyse Grad-CAM sur le Bloc Convolutif 4 :",
+            "  - Tableaux : réponse ciblée sur les intersections de colonnes.",
+            "  - Paragraphes : activation homogène sur les lignes typographiques.",
+            "  - Figures : focalisation sur les contours graphiques et visuels.",
             "",
-            "• Intégré dans StudyLens : bouton « CNN » sur chaque région pour visualiser Grad-CAM en direct !",
+            "• Déployé en production dans StudyLens comme moteur sélectionnable et inspecteur d'explicabilité en direct.",
         ],
         accent_color=C_INDIGO,
-        title_size=12.2,
-        body_size=9.5,
+        title_size=12.5,
+        body_size=9.9,
+        para_space=3.5,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 10: ARCHITECTURE CNN 2 (YOLOV8M-DOCLAYNET MULTI-SCALE)
-    # ------------------------------------------------------------------
-    s10 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s10, 10, "Architecture CNN 2 (Multi-Échelle)", "Détection et segmentation de bout en bout par YOLOv8m-DocLayNet")
+    # ==================================================================
+    # SLIDE 11: ARCHITECTURE CNN 2 (YOLOV8M-DOCLAYNET MULTI-ÉCHELLE)
+    # ==================================================================
+    s11 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s11, 11, "Architecture CNN 2 (Multi-Échelle)", "Détection et segmentation pleine page par YOLOv8m-DocLayNet"
+    )
     _add_step_chain(
-        s10, 1.38,
+        s11,
+        1.34,
         [
-            ("Page 1024×1024×3", "Vue globale complète de la page PDF"),
-            ("Backbone CSPDarknet", "Convolutions stridées + blocs résiduels C2f + SiLU"),
-            ("Neck PAN-FPN", "Fusion ascendante & descendante P3 (128²) · P4 (64²) · P5 (32²)"),
-            ("Tête Découplée", "Branche Box (CIoU + DFL) séparée de la branche Classe (BCE)"),
-            ("NMS (IoU 0.45)", "Filtrage des doublons → Boîtes + 11 Classes + Confiances"),
+            ("Page 1024×1024", "Contexte spatial global de la page"),
+            ("CSPDarknet-m", "Extraction profonde par blocs C2f + SiLU"),
+            ("Pyramide PAN-FPN", "Fusion multi-échelle P3 (128²) · P4 · P5 (32²)"),
+            ("Tête Découplée", "Régression boîte (CIoU+DFL) & Classe (BCE)"),
+            ("Filtrage NMS", "Suppression des doublons (IoU = 0,45)"),
         ],
         accent=C_EMERALD,
-        h=1.35,
+        h=1.28,
     )
     why_cards = [
-        ("1. Résolution de l'ambiguïté contextuelle", [
-            "Sur un crop 224×224 isolé, le CNN from scratch confond parfois un paragraphe court et une légende.",
-            "En observant la page entière 1024×1024, YOLOv8 voit qu'une légende est située juste sous une Figure ou un Tableau, faisant bondir l'AP@50 des Légendes à 97,1%."
-        ], C_BLUE),
-        ("2. Pyramide de caractéristiques PAN-FPN", [
-            "La carte haute résolution P3 (128×128) localise avec précision les petites formules mathématiques et notes de bas de page.",
-            "La carte profonde P5 (32×32) englobe d'un seul tenant les grands tableaux financiers et figures pleine largeur."
-        ], C_EMERALD),
-        ("3. Détection Anchor-Free en une passe", [
-            "Contrairement à Faster R-CNN (2 étages, ~70 ms/page), la tête découplée Anchor-Free prédit directement les distances aux 4 bords.",
-            f"Résultat : {prod_map50_pct} mAP@50 en seulement {prod_ms}/page sur GPU mobile RTX 3060."
-        ], C_AMBER),
+        (
+            "1. Apport du contexte spatial global",
+            [
+                "Un classifieur sur vignettes 224×224 ne connaît pas la position de la région dans la page, générant une confusion entre paragraphe court et légende.",
+                "",
+                "En traitant la page complète 1024×1024, YOLOv8 exploite le voisinage immédiat des figures et tableaux, portant l'AP@50 des Légendes à 97,1 %.",
+            ],
+            C_BLUE,
+        ),
+        (
+            "2. Fusion multi-échelle PAN-FPN",
+            [
+                "Le niveau haute résolution P3 (128×128) préserve les détails fins nécessaires aux petites équations mathématiques et notes de bas de page.",
+                "",
+                "Le niveau profond P5 (32×32) dispose d'un large champ récepteur capable d'englober un tableau financier ou un graphique sur toute la largeur.",
+            ],
+            C_EMERALD,
+        ),
+        (
+            "3. Efficacité de la tête Anchor-Free",
+            [
+                "À la différence des détecteurs à deux étages (Faster R-CNN, ~70 ms/page), l'architecture découplée prédit directement les distances aux bords.",
+                "",
+                f"Elle atteint {prod_map50_fr} de mAP@50 avec une latence mesurée de {prod_ms_fr}/page sur GPU mobile NVIDIA RTX 3060.",
+            ],
+            C_AMBER,
+        ),
     ]
     for i, (wt, wl, wc) in enumerate(why_cards):
-        _add_card(s10, 0.60 + i * 4.10, 3.00, 3.93, 3.80, title=wt, lines=wl, accent_color=wc, title_size=12.5, body_size=10.2)
+        _add_card(
+            s11, 0.60 + i * 4.10, 2.82, 3.93, 3.22, title=wt, lines=wl, accent_color=wc, title_size=13.0, body_size=10.5, para_space=3.5
+        )
 
-    # ------------------------------------------------------------------
-    # SLIDE 11: PROTOCOLE D'ENTRAÎNEMENT & TRANSFER LEARNING
-    # ------------------------------------------------------------------
-    s11 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s11, 11, "Protocole d'Entraînement", "Configuration expérimentale et stratégie de Transfer Learning sur RTX 3060")
+    _add_card(
+        s11,
+        0.60,
+        6.18,
+        12.13,
+        0.68,
+        lines=[
+            "Fonction de perte globale optimisée :   L_totale  =  7,5 · L_CIoU (géométrie boîte)  +  1,5 · L_DFL (distribution des bords)  +  0,5 · L_BCE (classification 11 classes)"
+        ],
+        fill_color=C_EMERALD_SOFT,
+        border_color=C_EMERALD,
+        body_color=C_TEXT,
+        body_size=10.8,
+    )
+
+    # ==================================================================
+    # SLIDE 12: PROTOCOLE D'ENTRAÎNEMENT & TRANSFER LEARNING
+    # ==================================================================
+    s12 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s12, 12, "Protocole Expérimental", "Environnement matériel, hyperparamètres et stratégie de Transfer Learning"
+    )
     _add_step_chain(
-        s11, 1.35,
+        s12,
+        1.34,
         [
-            ("Étape 1 : Données", "800 pages Train / 200 pages Test (DocLayNet v1.1)"),
-            ("Étape 2 : Scratch CNN", "15 époques sur 2 616 crops · Cross-Entropy pondérée"),
-            ("Étape 3 : Fine-Tuning", "YOLOv8s (COCO → DocLayNet 800p) · 12 époques AMP"),
-            ("Étape 4 : Sélection", "Évaluation Held-Out de YOLOv8m (80k p) → Déploiement ★"),
+            ("Split Stratifié", "800p Train / 200p Test (DocLayNet v1.1)"),
+            ("CNN de Zéro", "15 époques sur 2 616 crops · AdamW"),
+            ("Transfer Learning", "YOLOv8s (COCO → DocLayNet) · 12 époques"),
+            ("Validation Finale", "YOLOv8m (80k p) sur les 200p inédites"),
         ],
         accent=C_BLUE,
-        h=1.20,
+        h=1.18,
     )
     _add_styled_table(
-        s11, 0.60, 2.78, 12.13, 3.95,
-        headers=["Paramètre Expérimental", "CNN 4-Blocs (From Scratch)", "YOLOv8s Fine-Tuning Local", "YOLOv8m-DocLayNet (Production ★)"],
-        rows=[
-            ["Données d'entraînement", "2 616 régions découpées (800p)", "800 pages complètes (multi-domaine)", "80 863 pages complètes DocLayNet"],
-            ["Résolution d'entrée", "224 × 224 × 3 RGB", "896 × 896 × 3 Letterbox", "1024 × 1024 × 3 Letterbox"],
-            ["Initialisation des poids", "Aléatoire Kaiming (From Scratch)", "Transfer Learning COCO (yolov8s.pt)", "Pré-entraîné DocLayNet complet"],
-            ["Optimiseur & Learning Rate", "AdamW (lr = 9e-4, Cosine LR)", "AdamW (lr0 = 5e-4, Cosine LR)", "Évaluation pure sur 200p inédites"],
-            ["Fonction de perte (Loss)", "Cross-Entropy pondérée par classe", "7.5·CIoU + 1.5·DFL + 0.5·BCE", "Validation IoU = 0.50 : 0.95"],
-            ["Taille de batch & Précision", "Batch 32 · FP32 (RTX 3060 6 Go)", "Batch 4 · Mixed Precision AMP FP16", "Batch 4 · Inférence CUDA FP16/FP32"],
-            ["Paramètres du modèle", f"{cnn_m['total_parameters']:,}".replace(",", " "), f"{yolo_ft['parameters']:,}".replace(",", " "), f"{yolo_prod['parameters']:,}".replace(",", " ")],
+        s12,
+        0.60,
+        2.72,
+        12.13,
+        4.10,
+        headers=[
+            "Paramètre du Protocole",
+            "1. CNN 4-Blocs (From Scratch)",
+            "2. YOLOv8s (Transfer Learning Local)",
+            "3. YOLOv8m-DocLayNet (Production ★)",
         ],
-        col_Fractions=[0.24, 0.25, 0.25, 0.26],
-        font_size=9.5,
-        highlight_row=None,
+        rows=[
+            ["Périmètre d'entraînement", "2 616 vignettes extraites (800 pages)", "800 pages complètes multi-domaines", "69 375 pages Train (DocLayNet 80 863 p)"],
+            ["Dimensions d'entrée", "224 × 224 × 3 RGB", "896 × 896 × 3 Letterbox", "1024 × 1024 × 3 Letterbox"],
+            ["Initialisation des poids", "Kaiming He (entraînement de zéro)", "Pré-entraînement COCO (yolov8s.pt)", "Checkpoint DocLayNet complet"],
+            ["Optimiseur & Planification LR", "AdamW (lr = 9e-4, Cosine Annealing)", "AdamW (lr0 = 5e-4, Cosine Annealing)", "Inférence sur split Test indépendant"],
+            ["Fonction objectif", "Cross-Entropy pondérée par classe", "Combinaison CIoU + DFL + BCE", "Protocole COCO IoU = 0,50 : 0,95"],
+            ["Exécution matérielle", "Batch 32 · FP32 (RTX 3060 6 Go)", "Batch 4 · Précision mixte AMP FP16", f"CUDA FP16/FP32 · {prod_ms_fr}/page"],
+            ["Nombre de paramètres", f"{cnn_m['total_parameters']:,}".replace(",", " "), f"{yolo_ft['parameters']:,}".replace(",", " "), f"{yolo_prod['parameters']:,}".replace(",", " ")],
+        ],
+        col_fractions=[0.24, 0.25, 0.25, 0.26],
+        font_size=9.8,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 12: RÉSULTATS D'ENTRAÎNEMENT & COMPARAISON 3 NIVEAUX
-    # ------------------------------------------------------------------
-    s12 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s12, 12, "Résultats d'Entraînement", "Courbes d'apprentissage réelles et progression des 3 modèles évalués")
-    _add_card(s12, 0.60, 1.32, 12.13, 3.15, fill_color=C_WHITE)
-    _add_picture_fitted(s12, figs / "fig05_training_curves_fr.png", 0.72, 1.38, 11.88, 3.02)
+    # ==================================================================
+    # SLIDE 13: RÉSULTATS D'ENTRAÎNEMENT & PROGRESSION
+    # ==================================================================
+    s13 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s13, 13, "Résultats d'Entraînement", "Courbes d'apprentissage sur RTX 3060 et progression des trois modèles"
+    )
+    _add_card(s13, 0.60, 1.32, 12.13, 3.12, fill_color=C_WHITE)
+    _add_picture_fitted(s13, figs / "fig05_training_curves_fr.png", 0.72, 1.38, 11.88, 3.00)
 
-    _add_card(s12, 0.60, 4.60, 5.85, 2.28, fill_color=C_WHITE)
-    _add_picture_fitted(s12, figs / "fig06_three_model_comparison_fr.png", 0.68, 4.65, 5.68, 2.18)
+    _add_card(s13, 0.60, 4.56, 5.75, 2.32, fill_color=C_WHITE)
+    _add_picture_fitted(s13, figs / "fig06_three_model_comparison_fr.png", 0.68, 4.62, 5.58, 2.20)
 
     _add_styled_table(
-        s12, 6.62, 4.62, 6.11, 2.24,
-        headers=["Modèle évalué", "Tâche", "Score Clé", "Statut dans StudyLens"],
+        s13,
+        6.52,
+        4.58,
+        6.21,
+        2.28,
+        headers=["Modèle Convolutif", "Tâche Visuelle", "Score Test", "Intégration StudyLens"],
         rows=[
-            ["1. StudyLensRegionCNN", "Classif. Crops", f"{cnn_acc_pct} Acc", "Option Commutable + Grad-CAM"],
-            ["2. YOLOv8s Fine-Tuné", "Détection 800p", f"{ft_map_pct} mAP@50", "Validation Transfer Learning"],
-            ["3. YOLOv8m-DocLayNet ★", "Détection 80k p", f"{prod_map50_pct} mAP@50", "Moteur par Défaut Recommandé"],
+            ["1. StudyLensRegionCNN", "Classification vignettes", f"{cnn_acc_fr} Acc", "Moteur commutable + Grad-CAM"],
+            ["2. YOLOv8s Fine-Tuné", "Détection locale (800p)", f"{ft_map_fr} mAP@50", "Preuve Transfer Learning GPU"],
+            ["3. YOLOv8m-DocLayNet ★", "Détection globale (69k p)", f"{prod_map50_fr} mAP@50", "Modèle par défaut recommandé"],
         ],
-        col_Fractions=[0.31, 0.20, 0.19, 0.30],
-        font_size=9.0,
+        col_fractions=[0.30, 0.23, 0.18, 0.29],
+        font_size=9.2,
         highlight_row=2,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 13: ÉVALUATION QUANTITATIVE (MATRICE DE CONFUSION & PAR CLASSE)
-    # ------------------------------------------------------------------
-    s13 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s13, 13, "Évaluation Quantitative", "Performance de YOLOv8m-DocLayNet sur 200 pages de test inédites")
-    _add_card(s13, 0.60, 1.32, 5.85, 5.52, fill_color=C_WHITE)
-    _add_picture_fitted(s13, figs / "fig07_confusion_matrix_fr.png", 0.68, 1.40, 5.68, 5.36)
+    # ==================================================================
+    # SLIDE 14: ÉVALUATION QUANTITATIVE SUR LES 200 PAGES TEST
+    # ==================================================================
+    s14 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s14, 14, "Évaluation Quantitative", "Performance de YOLOv8m-DocLayNet sur 200 pages de test inédites"
+    )
+    _add_card(s14, 0.60, 1.32, 5.85, 5.52, fill_color=C_WHITE)
+    _add_picture_fitted(s14, figs / "fig07_confusion_matrix_fr.png", 0.68, 1.40, 5.68, 5.36)
 
-    _add_kpi_box(s13, 6.62, 1.32, 1.95, 0.92, prod_map50_pct, "mAP@50 Global", C_EMERALD)
-    _add_kpi_box(s13, 8.68, 1.32, 1.95, 0.92, prod_map95_pct, "mAP@50:95 Strict", C_BLUE)
-    _add_kpi_box(s13, 10.74, 1.32, 1.99, 0.92, prod_f1_pct, "F1-Score Moyen", C_INDIGO)
+    _add_kpi_box(s14, 6.62, 1.32, 1.95, 0.94, prod_map50_fr, "mAP@50 Global", C_EMERALD)
+    _add_kpi_box(s14, 8.68, 1.32, 1.95, 0.94, prod_map95_fr, "mAP@50:95 Strict", C_BLUE)
+    _add_kpi_box(s14, 10.74, 1.32, 1.99, 0.94, prod_f1_fr, "F1-Score Moyen", C_INDIGO)
 
     cls_rows = []
     for item in yolo_prod["per_class"]:
         cname = FR_CLASS_LABELS.get(item["class_name"], item["class_name"])
-        cls_rows.append([
-            cname,
-            f"{item['precision']*100:.1f}%",
-            f"{item['recall']*100:.1f}%",
-            f"{item['map50']*100:.1f}%",
-            str(item["support"]),
-        ])
+        cls_rows.append(
+            [
+                cname,
+                f"{_fmt_fr(item['precision'] * 100)} %",
+                f"{_fmt_fr(item['recall'] * 100)} %",
+                f"{_fmt_fr(item['map50'] * 100)} %",
+                str(item["support"]),
+            ]
+        )
     _add_styled_table(
-        s13, 6.62, 2.36, 6.11, 4.48,
+        s14,
+        6.62,
+        2.38,
+        6.11,
+        4.46,
         headers=["Classe DocLayNet", "Précision", "Rappel", "AP@50", "Support"],
         rows=cls_rows,
-        col_Fractions=[0.32, 0.17, 0.17, 0.18, 0.16],
-        font_size=8.5,
+        col_fractions=[0.32, 0.17, 0.17, 0.18, 0.16],
+        font_size=8.8,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 14: ANALYSE QUALITATIVE (GROUND TRUTH VS PREDICTIONS)
-    # ------------------------------------------------------------------
-    s14 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s14, 14, "Analyse Qualitative", "Comparaison directe : Vérité terrain vs Segmentation CNN sur pages complexes")
-    _add_card(s14, 0.60, 1.34, 8.20, 5.48, fill_color=C_WHITE)
-    _add_picture_fitted(s14, figs / "fig08_gt_vs_pred_comparison_fr.png", 0.70, 1.42, 8.00, 5.32)
+    # ==================================================================
+    # SLIDE 15: ANALYSE QUALITATIVE DES PRÉDICTIONS
+    # ==================================================================
+    s15 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s15, 15, "Analyse Qualitative", "Comparaison visuelle : Vérité terrain face aux prédictions CNN"
+    )
+    _add_card(s15, 0.60, 1.34, 8.15, 5.48, fill_color=C_WHITE)
+    _add_picture_fitted(s15, figs / "fig08_gt_vs_pred_comparison_fr.png", 0.70, 1.42, 7.95, 5.32)
 
     _add_card(
-        s14, 8.98, 1.34, 3.75, 5.48,
-        title="Observations visuelles clés",
+        s15,
+        8.92,
+        1.34,
+        3.81,
+        5.48,
+        title="Enseignements de l'inspection visuelle",
         lines=[
-            "• Fidélité géométrique élevée : les boîtes prédites épousent précisément les contours des tableaux financiers et des blocs multi-colonnes.",
+            "• Précision de délimitation : les boîtes englobantes épousent fidèlement les tableaux financiers, figures et équations hors-ligne.",
             "",
-            "• Séparation nette des structures : les en-têtes (Page-header), titres de section et paragraphes adjacents ne fusionnent pas.",
+            "• Respect des gouttières multi-colonnes : aucune fusion parasite entre colonnes adjacentes sur les articles scientifiques.",
             "",
-            "• Robustesse sur tableaux sans filets : grâce aux caractéristiques visuelles apprises sur 80 863 pages, le réseau détecte les tableaux alignés par espaces blancs aussi bien que les tableaux quadrillés.",
+            "• Détection sans filets graphiques : le réseau identifie les tableaux structurés uniquement par alignement spatial.",
             "",
-            "• Scores de confiance calibrés (> 85% sur les structures franches), idéaux pour le filtrage interactif dans StudyLens.",
+            "• Calibration des scores (> 85 % sur les structures principales), garantissant la pertinence du curseur de filtrage dans l'application.",
         ],
         accent_color=C_EMERALD,
-        title_size=12.8,
-        body_size=9.9,
+        title_size=13.0,
+        body_size=10.4,
+        para_space=4.0,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 15: APPLICATION WEB STUDYLENS & CHANGEMENT DE MODÈLE
-    # ------------------------------------------------------------------
-    s15 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s15, 15, "Application Web StudyLens", "Explorateur visuel PDF et sélection interactive du meilleur modèle CNN")
-    _add_card(s15, 0.60, 1.34, 7.95, 5.48, fill_color=C_WHITE)
-    _add_picture_fitted(s15, assets / "ui_overview.png", 0.70, 1.44, 7.75, 5.28)
+    # ==================================================================
+    # SLIDE 16: APPLICATION WEB STUDYLENS & SÉLECTION DE MODÈLE
+    # ==================================================================
+    s16 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s16, 16, "Application StudyLens", "Explorateur visuel PDF et sélection interactive du meilleur modèle CNN"
+    )
+    _add_card(s16, 0.60, 1.34, 7.90, 5.48, fill_color=C_WHITE)
+    _add_picture_fitted(s16, assets / "ui_overview.png", 0.70, 1.44, 7.70, 5.28)
 
     _add_card(
-        s15, 8.72, 1.34, 4.01, 5.48,
-        title="Fonctionnalités en production",
+        s16,
+        8.68,
+        1.34,
+        4.05,
+        5.48,
+        title="Architecture fonctionnelle de l'interface",
         lines=[
-            "1. Bascule de Modèle en 1 Clic :",
-            "   • ★ YOLOv8m-DocLayNet (Recommandé · 94% mAP)",
-            "   • Custom 4-Block CNN (Scratch · 75% Acc)",
+            "1. Sélecteur de Modèle CNN en Direct :",
+            "   • ★ YOLOv8m-DocLayNet (Recommandé · 94 % mAP)",
+            "   • Custom 4-Block CNN (Scratch · 75 % Acc)",
             "   • Hybrid Dual-CNN Ensemble",
-            "   Ré-analyse instantanée du PDF ouvert pour comparer les modèles en direct.",
+            "   Ré-analyse immédiate du PDF actif afin de comparer concrètement les deux architectures.",
             "",
-            "2. Sommaire Visuel Auto-Généré :",
-            "   Construit automatiquement à partir des régions Title et Section-header détectées par le CNN.",
+            "2. Sommaire Hiérarchique Automatique :",
+            "   Construit dynamiquement à partir des régions Title et Section-header localisées.",
             "",
-            "3. Calque SVG & Curseur de Confiance :",
-            "   Filtrage temps réel (20%–90%), zoom fluide et export structuré JSON / Markdown.",
+            "3. Calque Vectoriel SVG & Export :",
+            "   Curseur de confiance temps réel (20 %–90 %), zoom continu et export JSON / Markdown.",
         ],
         accent_color=C_BLUE,
-        title_size=12.5,
-        body_size=9.6,
+        title_size=12.8,
+        body_size=10.0,
+        para_space=3.5,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 16: RECHERCHE PAR TYPE, SAUT DIRECT & GRAD-CAM LIVE
-    # ------------------------------------------------------------------
-    s16 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s16, 16, "Indexation & Explicabilité", "Filtrage par type de contenu, saut direct à la page et Grad-CAM en direct")
-    _add_card(s16, 0.60, 1.34, 7.55, 2.66, fill_color=C_WHITE)
-    _add_picture_fitted(s16, assets / "ui_tables_figures.png", 0.68, 1.40, 7.39, 2.54)
-
-    _add_card(s16, 0.60, 4.14, 7.55, 2.68, fill_color=C_WHITE)
-    _add_picture_fitted(s16, assets / "ui_custom_cnn_gradcam.png", 0.68, 4.20, 7.39, 2.56)
-
-    _add_card(
-        s16, 8.32, 1.34, 4.41, 5.48,
-        title="Du filtre visuel à l'explicabilité CNN",
-        lines=[
-            "• Galerie Visuelle par Catégorie (Haut) :",
-            "  Un clic sur « Table » ou « Figure » isole tous les tableaux ou schémas du PDF sous forme de vignettes haute netteté.",
-            "",
-            "• Recherche Plein-Texte FTS5 & Saut Direct :",
-            "  Recherche BM25 combinée au filtre de catégorie. Le bouton « Page N » navigue immédiatement vers la page cible et entoure la région d'un halo jaune animé.",
-            "",
-            "• Inspecteur Grad-CAM Intégré (Bas) :",
-            "  Un clic sur le badge « CNN » exécute notre réseau 4-blocs StudyLensRegionCNN sur la vignette, affiche la carte thermique Grad-CAM et compare ses probabilités Softmax à YOLOv8m.",
-        ],
-        accent_color=C_AMBER,
-        title_size=12.2,
-        body_size=9.5,
-    )
-
-    # ------------------------------------------------------------------
-    # SLIDE 17: LIMITES ET PERSPECTIVES
-    # ------------------------------------------------------------------
+    # ==================================================================
+    # SLIDE 17: INDEXATION VISUELLE, RECHERCHE PAR TYPE & GRAD-CAM
+    # ==================================================================
     s17 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s17, 17, "Limites et Perspectives", "Analyse critique honnête et pistes d'évolution")
+    _add_header_and_footer(
+        s17, 17, "Indexation & Explicabilité", "Filtrage par type de contenu, saut direct aux pages et Grad-CAM intégré"
+    )
+    _add_card(s17, 0.60, 1.34, 7.50, 2.66, fill_color=C_WHITE)
+    _add_picture_fitted(s17, assets / "ui_tables_figures.png", 0.68, 1.40, 7.34, 2.54)
+
+    _add_card(s17, 0.60, 4.14, 7.50, 2.68, fill_color=C_WHITE)
+    _add_picture_fitted(s17, assets / "ui_custom_cnn_gradcam.png", 0.68, 4.20, 7.34, 2.56)
+
     _add_card(
-        s17, 0.60, 1.38, 5.95, 5.42,
-        title="Limites identifiées lors de nos expériences",
+        s17,
+        8.28,
+        1.34,
+        4.45,
+        5.48,
+        title="Exploitation de l'index visuel",
         lines=[
-            f"• Limite du CNN sur crops isolés ({cnn_acc_pct}) : sans coordonnées globales dans la page, les paragraphes courts et les légendes restent visuellement proches (F1 Légende = {cnn_m['per_class']['Caption']['f1']*100:.1f}%).",
+            "• Galerie Visuelle par Type (Haut) :",
+            "  Un filtre (« Table », « Figure », « Formula ») affiche instantanément toutes les vignettes correspondantes extraites à travers le document.",
             "",
-            "• Segmentation morphologique en mode Custom CNN pur : efficace sur mises en page aérées, mais peut fusionner deux colonnes très serrées (d'où la recommandation de YOLOv8m par défaut).",
+            "• Recherche Hybride FTS5 & Saut Direct :",
+            "  Requête plein-texte BM25 couplée au filtre structurel. L'action « Page N » positionne le lecteur sur la page cible avec mise en évidence animée.",
             "",
-            "• Formules mathématiques en ligne (inline) : DocLayNet annote principalement les équations hors-ligne centrées ; les symboles isolés au sein d'une phrase restent inclus dans Paragraph.",
-            "",
-            "• Scans très dégradés ou écriture manuscrite : la qualité de l'indexation texte dépend alors de Tesseract OCR.",
+            "• Inspecteur Grad-CAM Temps Réel (Bas) :",
+            "  Sur chaque région, le bouton « CNN » calcule la carte d'attention du Bloc Conv 4 de StudyLensRegionCNN et confronte ses probabilités à YOLOv8m.",
         ],
         accent_color=C_AMBER,
-        fill_color=C_WHITE,
-        title_size=13.5,
-        body_size=10.3,
+        title_size=12.8,
+        body_size=10.0,
+        para_space=3.5,
+    )
+
+    # ==================================================================
+    # SLIDE 18: LIMITES IDENTIFIÉES ET PERSPECTIVES
+    # ==================================================================
+    s18 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s18, 18, "Limites et Perspectives", "Analyse critique des résultats et feuille de route R&D"
     )
     _add_card(
-        s17, 6.78, 1.38, 5.95, 5.42,
-        title="Améliorations & Perspectives futures",
+        s18,
+        0.60,
+        1.36,
+        5.95,
+        5.46,
+        title="Limites observées expérimentalement",
         lines=[
-            "• Injection multimodale de coordonnées dans StudyLensRegionCNN : concaténer le vecteur [x1/W, y1/H, w/W, h/H] aux 256 caractéristiques convolutives avant la couche Dense pour lever l'ambiguïté Titre / Légende.",
+            f"1. Absence de contexte global sur vignettes isolées ({cnn_acc_fr}) :",
+            f"   Sans coordonnées spatiales dans la page, StudyLensRegionCNN distingue plus difficilement une légende d'un paragraphe court (F1 Légende = {_fmt_fr(cnn_m['per_class']['Caption']['f1']*100)} %).",
             "",
-            "• Reconnaissance interne des tableaux (Table Structure Recognition) : convertir automatiquement chaque vignette Table détectée en tableau structuré HTML / Excel / LaTeX.",
+            "2. Proximité hiérarchique Titre / Sous-titre :",
+            "   La matrice de confusion montre que 10 % des Titres principaux sont classés en Titres de section (et 10 % en Paragraphes).",
             "",
-            "• Extensions pédagogiques StudyLens :",
-            "  - Assistant RAG multimodal ancré sur les régions visuelles avec citations cliquables [Page X · Tableau Y].",
-            "  - Génération automatique de Flashcards et de Quiz QCM à partir des sections et figures clés du cours.",
+            "3. Équations mathématiques intégrées au fil du texte :",
+            "   Seules les formules centrées hors-ligne constituent des régions distinctes dans la norme DocLayNet.",
+            "",
+            "4. Documents manuscrits ou scans très bruités :",
+            "   La qualité du texte indexé reste liée aux capacités optiques de Tesseract OCR.",
+        ],
+        accent_color=C_AMBER,
+        title_size=13.8,
+        body_size=10.4,
+        para_space=3.2,
+    )
+    _add_card(
+        s18,
+        6.78,
+        1.36,
+        5.95,
+        5.46,
+        title="Perspectives d'évolution du projet",
+        lines=[
+            "1. Fusion multimodale de coordonnées dans StudyLensRegionCNN :",
+            "   Concaténer le vecteur géométrique normalisé [x1/W, y1/H, w/W, h/H] aux 256 activations convolutives avant classification.",
+            "",
+            "2. Reconnaissance structurelle interne des tableaux :",
+            "   Coupler les vignettes Table détectées à un décodeur de structure matricielle vers HTML, CSV et LaTeX.",
+            "",
+            "3. Extensions d'apprentissage assisté StudyLens :",
+            "   • Assistant conversationnel RAG multimodal ancré sur les régions visuelles avec renvoi cliquable vers la boîte source.",
+            "   • Génération automatique de fiches de révision (Flashcards) et de questionnaires d'auto-évaluation (QCM).",
         ],
         accent_color=C_EMERALD,
-        fill_color=C_WHITE,
-        title_size=13.5,
-        body_size=10.3,
+        title_size=13.8,
+        body_size=10.4,
+        para_space=3.2,
     )
 
-    # ------------------------------------------------------------------
-    # SLIDE 18: CONCLUSION
-    # ------------------------------------------------------------------
-    s18 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s18, 18, "Conclusion", "Synthèse des apports techniques et expérimentaux de StudyLens")
+    # ==================================================================
+    # SLIDE 19: CONCLUSION
+    # ==================================================================
+    s19 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s19, 19, "Conclusion", "Bilan technique et validation expérimentale du projet StudyLens"
+    )
     conc_cards = [
-        ("Ce que nous avons réalisé", [
-            "Une plateforme complète, testée et conteneurisée répondant à 100% au cahier des charges du Sujet 9 EMSI.",
-            "",
-            "Intégration conjointe de notre CNN 4-blocs personnalisé (avec Grad-CAM live) et du détecteur multi-échelle YOLOv8m-DocLayNet, commutables en 1 clic dans l'interface."
-        ], C_EMERALD),
-        ("Ce que démontrent nos mesures", [
-            f"Sur données officielles IBM DocLayNet v1.1 : passage de {cnn_acc_pct} d'exactitude sur crops isolés à {ft_map_pct} mAP@50 en Fine-Tuning local (800p), puis {prod_map50_pct} mAP@50 avec le modèle complet.",
-            "",
-            f"Inférence temps réel à {prod_ms}/page sur GPU mobile RTX 3060, validée par une suite automatisée Pytest, Vitest et Playwright."
-        ], C_BLUE),
-        ("Impact pratique & Réutilisabilité", [
-            "Tout document PDF (article de recherche, polycopié de cours, rapport financier, document scanné) devient immédiatement explorable par Tableaux, Figures, Formules et Titres.",
-            "",
-            "Architecture modulaire open-source prête à accueillir des briques RAG multimodales."
-        ], C_INDIGO),
+        (
+            "1. Réalisation logicielle complète",
+            [
+                "Livraison d'une application web industrielle (FastAPI, SQLite FTS5, React 19, Docker) couvrant l'intégralité des exigences du Sujet 9.",
+                "",
+                "Intégration native des deux architectures CNN étudiées, offrant à l'utilisateur le choix interactif du meilleur modèle et l'explicabilité Grad-CAM.",
+            ],
+            C_EMERALD,
+        ),
+        (
+            "2. Rigueur de la démarche Deep Learning",
+            [
+                f"Évaluation objective sur IBM DocLayNet v1.1 démontrant le gain apporté par la détection multi-échelle : de {cnn_acc_fr} sur vignettes isolées à {prod_map50_fr} de mAP@50 pleine page.",
+                "",
+                f"Exécution temps réel mesurée à {prod_ms_fr}/page sur GPU RTX 3060, validée par tests automatisés Pytest, Vitest et Playwright.",
+            ],
+            C_BLUE,
+        ),
+        (
+            "3. Valeur d'usage et extensibilité",
+            [
+                "Transformation immédiate de documents PDF complexes ou scannés en bases de connaissances visuelles indexées par Tableaux, Figures, Formules et Titres.",
+                "",
+                "Socle modulaire open-source prêt pour l'intégration de briques RAG multimodales en enseignement et recherche.",
+            ],
+            C_INDIGO,
+        ),
     ]
     for i, (ct, cl, cc) in enumerate(conc_cards):
-        _add_card(s18, 0.60 + i * 4.10, 1.45, 3.93, 4.45, title=ct, lines=cl, accent_color=cc, title_size=13.5, body_size=10.5)
+        _add_card(
+            s19, 0.60 + i * 4.10, 1.38, 3.93, 4.25, title=ct, lines=cl, accent_color=cc, title_size=13.5, body_size=10.8, para_space=4.0
+        )
 
-    _add_card(
-        s18, 0.60, 6.12, 12.13, 0.72,
-        lines=["Code source, poids du CNN personnalisé, notebook exécuté et lancement en une commande (./start.sh) disponibles sur le dépôt GitHub du projet."],
-        fill_color=C_BLUE_SOFT,
-        border_color=C_BLUE,
-        body_color=C_PRIMARY,
-        body_size=11,
+    _add_kpi_box(s19, 0.60, 5.82, 2.90, 1.05, f"{cnn_acc_fr} → {prod_map50_fr}", "Gain CNN Crops → Pleine Page", C_EMERALD)
+    _add_kpi_box(s19, 3.68, 5.82, 2.90, 1.05, prod_ms_fr, "Temps d'inférence / page", C_BLUE)
+    _add_kpi_box(s19, 6.76, 5.82, 2.90, 1.05, "3 Modes", "YOLOv8m · Custom CNN · Hybride", C_INDIGO)
+    _add_kpi_box(s19, 9.83, 5.82, 2.90, 1.05, "Open-Source", "GitHub + Docker + Notebook", C_PRIMARY)
+
+    # ==================================================================
+    # SLIDE 20: RÉFÉRENCES SCIENTIFIQUES
+    # ==================================================================
+    s20 = prs.slides.add_slide(blank)
+    _add_header_and_footer(
+        s20, 20, "Références Scientifiques", "Bibliographie académique et travaux de référence"
     )
-
-    # ------------------------------------------------------------------
-    # SLIDE 19: RÉFÉRENCES SCIENTIFIQUES
-    # ------------------------------------------------------------------
-    s19 = prs.slides.add_slide(blank)
-    _add_header_and_footer(s19, 19, "Références Scientifiques", "Bibliographie académique et modèles de référence")
-    refs = [
-        "[1]  Pfitzmann, B., Auer, C., Dolfi, M., Nassar, A. S., & Staar, P. W. (2022). DocLayNet: A Large Human-Annotated Dataset for Document-Layout Segmentation. Proceedings of the 28th ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD '22), pp. 3743–3751.",
-        "[2]  Zhong, X., Tang, J., & Yepes, A. J. (2019). PubLayNet: Largest Dataset Ever for Document Layout Analysis. IEEE International Conference on Document Analysis and Recognition (ICDAR), pp. 1015–1022.",
-        "[3]  Lin, T.-Y., Dollár, P., Girshick, R., He, K., Hariharan, B., & Belongie, S. (2017). Feature Pyramid Networks for Object Detection. IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pp. 2117–2125.",
-        "[4]  He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep Residual Learning for Image Recognition. IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pp. 770–778.",
-        "[5]  Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017). Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization. IEEE International Conference on Computer Vision (ICCV), pp. 618–626.",
-        "[6]  Jocher, G., Chaurasia, A., & Qiu, J. (2023). Ultralytics YOLOv8 Architecture & Anchor-Free Decoupled Detection; Han, T. (2024). YOLO-DocLayNet Pretrained Document Layout Checkpoints.",
+    bib_items = [
+        (
+            "[1] Pfitzmann, B., Auer, C., Dolfi, M., Nassar, A. S., & Staar, P. W. (2022)  —  ACM SIGKDD '22",
+            "DocLayNet: A Large Human-Annotated Dataset for Document-Layout Segmentation, pp. 3743–3751.",
+            C_PRIMARY,
+        ),
+        (
+            "[2] Zhong, X., Tang, J., & Yepes, A. J. (2019)  —  IEEE ICDAR",
+            "PubLayNet: Largest Dataset Ever for Document Layout Analysis, pp. 1015–1022.",
+            C_BLUE,
+        ),
+        (
+            "[3] Lin, T.-Y., Dollár, P., Girshick, R., He, K., Hariharan, B., & Belongie, S. (2017)  —  IEEE CVPR",
+            "Feature Pyramid Networks for Object Detection, pp. 2117–2125.",
+            C_INDIGO,
+        ),
+        (
+            "[4] He, K., Zhang, X., Ren, S., & Sun, J. (2016)  —  IEEE CVPR",
+            "Deep Residual Learning for Image Recognition, pp. 770–778.",
+            C_EMERALD,
+        ),
+        (
+            "[5] Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017)  —  IEEE ICCV",
+            "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization, pp. 618–626.",
+            C_AMBER,
+        ),
+        (
+            "[6] Jocher, G., Chaurasia, A., & Qiu, J. (2023) ; Han, T. (2024)  —  Framework & Checkpoints",
+            "Ultralytics YOLOv8 Anchor-Free Decoupled Architecture & YOLO-DocLayNet Document Layout Models.",
+            C_ROSE,
+        ),
     ]
-    _add_card(
-        s19, 0.60, 1.35, 12.13, 4.68,
-        title="Publications scientifiques et ressources utilisées",
-        lines=refs,
-        accent_color=C_PRIMARY,
-        title_size=13,
-        body_size=10.0,
+    for idx, (b_auth, b_title, b_col) in enumerate(bib_items):
+        col = idx % 2
+        row = idx // 2
+        bx = 0.60 + col * 6.15
+        by = 1.32 + row * 1.56
+        _add_card(
+            s20,
+            bx,
+            by,
+            5.98,
+            1.40,
+            title=b_auth,
+            lines=[b_title],
+            accent_color=b_col,
+            title_color=C_TEXT,
+            body_color=C_BODY,
+            title_size=10.6,
+            body_size=10.2,
+            para_space=2.0,
+        )
+
+    banner = s20.shapes.add_shape(
+        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.60), Inches(6.14), Inches(12.13), Inches(0.74)
     )
-    banner = s19.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.60), Inches(6.18), Inches(12.13), Inches(0.72))
     banner.adjustments[0] = 0.08
     banner.fill.solid()
     banner.fill.fore_color.rgb = C_NAVY
     banner.line.fill.background()
     _add_textbox(
-        s19, 0.60, 6.32, 12.13, 0.44,
-        "Merci de votre attention  ·  Place aux Questions & à la Démonstration Live de StudyLens",
-        size=14, bold=True, color=C_WHITE, align=PP_ALIGN.CENTER,
+        s20,
+        0.60,
+        6.29,
+        12.13,
+        0.44,
+        "Merci de votre attention  ·  Place aux Questions du Jury et à la Démonstration Live de StudyLens",
+        size=13.8,
+        bold=True,
+        color=C_WHITE,
+        align=PP_ALIGN.CENTER,
     )
 
     out_pptx.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(out_pptx))
     print(f"[presentation] Saved {out_pptx} ({out_pptx.stat().st_size / 1e6:.2f} MB)")
 
-    # Render all 19 slides to PNG via LibreOffice + pdftoppm for visual QA
     shutil.rmtree(renders_dir, ignore_errors=True)
     renders_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(

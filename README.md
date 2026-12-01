@@ -14,7 +14,7 @@ Rather than relying on fragile raw PDF text streams—which scramble multi-colum
 
 - **PDF-as-Image Convolutional Analysis:** Renders PDF pages at `150 DPI` via `PyMuPDF` and detects 11 fine-grained **IBM DocLayNet** classes mapped into 7 semantic categories (`Title`, `Paragraph`, `Table`, `Figure`, `List`, `Formula`, `Caption`).
 - **Live One-Click Model Switcher (Dual-CNN Engine):** Compare and switch seamlessly in the UI on *any* open document between:
-  1. **★ `YOLOv8m-DocLayNet` (Recommended Best — `94.0% mAP@50`):** CSPDarknet-m + PAN-FPN multi-scale CNN trained on all `80,863` DocLayNet pages.
+  1. **★ `YOLOv8m-DocLayNet` (Recommended Best — `94.0% mAP@50`):** CSPDarknet-m + PAN-FPN multi-scale CNN trained on DocLayNet's `69,375`-page training split (`80,863` total benchmark pages).
   2. **`StudyLensRegionCNN` (`Custom 4-Block CNN` — `75.1% Val Acc`):** Custom 422K-parameter ConvNet trained from scratch (`models/custom_region_cnn.pt`, bundled in this repo) paired with OpenCV morphological block proposals.
   3. **`Hybrid Dual-CNN Ensemble`:** Fuses `YOLOv8m-DocLayNet` spatial localization with `StudyLensRegionCNN` softmax confidence calibration.
 - **Interactive Grad-CAM Region Inspector:** Click the **`CNN`** button on any indexed region card to compute live **Grad-CAM** activations from Conv Block 4 of `StudyLensRegionCNN` alongside its 7-class probability distribution.
@@ -37,7 +37,7 @@ All experiments are reproducible via scripts in [`ml/`](ml/) and the executed no
 | :--- | :--- | :---: | :--- | :---: | :--- |
 | **1. Scratch Baseline** | `StudyLensRegionCNN` (4 Conv Blocks + BN + ReLU + AvgPool) | `422,695` | `2,616` crops (`800` pages) | **75.1% Acc** (`74.3%` Macro F1) | Selectable Engine + Live Grad-CAM Inspector |
 | **2. Local Transfer Learning** | `YOLOv8s` (`yolov8s.pt` COCO → DocLayNet, 12 epochs AMP) | `11.14 M` | `800` full pages | **53.8% mAP@50** | Cross-domain Transfer Learning validation |
-| **3. Production Engine ★** | `YOLOv8m-DocLayNet` (`CSPDarknet-m` + `PAN-FPN`) | `25.86 M` | `80,863` full pages | **94.0% mAP@50** (`75.2%` mAP@50:95, `58 ms/p`) | **Default Recommended Engine** |
+| **3. Production Engine ★** | `YOLOv8m-DocLayNet` (`CSPDarknet-m` + `PAN-FPN`) | `25.86 M` | `69,375` Train pages (`80,863` corpus) | **94.0% mAP@50** (`75.2%` mAP@50:95, `56.9 ms/p`) | **Default Recommended Engine** |
 
 <p align="center">
   <img src="presentation/assets/figures/fig05_training_curves_fr.png" alt="Training Curves on RTX 3060" width="100%" />

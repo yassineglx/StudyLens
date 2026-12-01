@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import logging
 from pathlib import Path
 import re
 import shutil
@@ -17,6 +18,8 @@ from backend.app.config import RAW_TO_CATEGORY, Settings
 from backend.app.custom_cnn_model import CustomCNNEngine
 from backend.app.database import IndexDatabase
 from ml.download_weights import ensure_yolo_weights
+
+logger = logging.getLogger("studylens.vision")
 
 CATEGORY_TO_REPRESENTATIVE_RAW: dict[str, str] = {
     "Title": "Title",
@@ -37,6 +40,8 @@ TEXT_BEARING_LABELS = frozenset(
         "List-item",
         "Caption",
         "Footnote",
+        "Page-header",
+        "Page-footer",
     }
 )
 
@@ -118,8 +123,10 @@ class VisionEngine:
                 )
 
         for reg in by_y:
-            w = reg["bbox_px"][2] - reg["bbox_px"][0]
-            if w > wide_thresh:
+            x1, _, x2, _ = reg["bbox_px"]
+            w = x2 - x1
+            spans_center = x1 < 0.42 * page_width and x2 > 0.58 * page_width
+            if w > wide_thresh or spans_center:
                 flush_band(band)
                 band = []
                 ordered.append(reg)
@@ -146,6 +153,7 @@ class VisionEngine:
             raise RuntimeError("Custom CNN checkpoint is not available.")
 
         doc_id = doc_id or uuid.uuid4().hex[:12]
+        run_tag = uuid.uuid4().hex[:6]
         canonical_pdf = self.settings.uploads_dir / f"{doc_id}.pdf"
         if pdf_path.resolve() != canonical_pdf.resolve():
             shutil.copy2(pdf_path, canonical_pdf)
@@ -270,6 +278,9 @@ class VisionEngine:
                                 else:
                                     final_conf = 0.80 * final_conf + 0.20 * float(c_prob_same)
 
+                            if final_conf < self.settings.min_store_conf:
+                                continue
+
                             x1, y1, x2, y2 = box_px
                             raw_page_regions.append(
                                 {
@@ -296,7 +307,7 @@ class VisionEngine:
                     reg_id = f"{doc_id}-p{page_num}-r{r_ord}"
                     x1, y1, x2, y2 = reg["bbox_px"]
 
-                    crop_rel = f"crops/{doc_id}/p{page_num}_r{r_ord}.png"
+                    crop_rel = f"crops/{doc_id}/p{page_num}_{engine_mode}_{run_tag}_r{r_ord}.png"
                     crop_path = self.settings.data_dir / crop_rel
                     crop_img = pil_page.crop((x1, y1, x2, y2))
                     crop_img.save(crop_path, format="PNG")
@@ -326,8 +337,8 @@ class VisionEngine:
                             if ocr_text:
                                 text_content = ocr_text
                                 ocr_used = True
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            logger.warning("Tesseract OCR fallback failed for %s: %s", reg_id, exc)
 
                     all_regions.append(
                         {

@@ -96,13 +96,15 @@ def test_api_supports_custom_cnn_upload_mode_and_region_gradcam(tmp_path: Path):
         assert len(regions) >= 1
 
         reg_id = regions[0]["id"]
+        old_crop_url = regions[0]["crop_url"]
         inspect = client.get(f"/api/documents/{doc_id}/regions/{reg_id}/custom-cnn")
         assert inspect.status_code == 200, inspect.text
         payload = inspect.json()
         assert payload["gradcam_data_url"].startswith("data:image/png;base64,")
+        assert payload["stored_engine"] == "custom_cnn"
         assert "probabilities" in payload
 
-        # Verify live model switching on an already-indexed document
+        # Verify live model switching on an already-indexed document busts cached crop URLs
         assert uploaded["engine_used"] == "custom_cnn"
         switched = client.post(f"/api/documents/{doc_id}/reanalyze?engine=yolov8m")
         assert switched.status_code == 200, switched.text
@@ -110,3 +112,6 @@ def test_api_supports_custom_cnn_upload_mode_and_region_gradcam(tmp_path: Path):
         assert switched_doc["id"] == doc_id
         assert switched_doc["engine_used"] == "yolov8m"
         assert switched_doc["region_count"] >= 1
+        new_regions = client.get(f"/api/documents/{doc_id}/regions?min_conf=0.10").json()["regions"]
+        assert new_regions[0]["crop_url"] != old_crop_url
+        assert "yolov8m" in new_regions[0]["crop_url"]

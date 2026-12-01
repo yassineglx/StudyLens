@@ -29,7 +29,7 @@ def test_french_defense_presentation_structure_bounds_and_renders():
     assert PPTX_PATH.stat().st_size > 1_500_000
 
     prs = Presentation(str(PPTX_PATH))
-    assert len(prs.slides) == 19
+    assert len(prs.slides) == 20
 
     tol = 91440  # 0.1 inch tolerance in EMUs
     sw = prs.slide_width
@@ -46,6 +46,12 @@ def test_french_defense_presentation_structure_bounds_and_renders():
                 f"Slide {s_idx} shape bottom overflow: {shape.top + shape.height} > {sh}"
             )
 
+    # Verify Slide 3 is the dedicated Plan de la Présentation slide after Introduction
+    slide3_text = "\n".join(
+        sh.text_frame.text for sh in prs.slides[2].shapes if sh.has_text_frame
+    )
+    assert "PLAN DE LA PRÉSENTATION" in slide3_text.upper()
+
     full_text = _extract_all_slide_text(prs)
     assert "Application de compréhension visuelle" in full_text
     assert "DocLayNet" in full_text
@@ -57,4 +63,4 @@ def test_french_defense_presentation_structure_bounds_and_renders():
     assert expected_map_pct in full_text or expected_map_pct.replace(".", ",") in full_text
 
     rendered_pngs = sorted(SLIDE_RENDERS_DIR.glob("slide*.png"))
-    assert len(rendered_pngs) == 19, f"Expected 19 slide PNG renders, got {len(rendered_pngs)}"
+    assert len(rendered_pngs) == 20, f"Expected 20 slide PNG renders, got {len(rendered_pngs)}"

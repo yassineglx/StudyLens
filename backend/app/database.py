@@ -253,6 +253,23 @@ class IndexDatabase:
                 return None
             return str(row["filename"]), str(row["pdf_path"])
 
+    def get_region(self, doc_id: str, region_id: str) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT r.*, d.engine_used AS doc_engine_used
+                FROM regions r
+                JOIN documents d ON d.id = r.doc_id
+                WHERE r.doc_id = ? AND r.id = ?
+                """,
+                (doc_id, region_id),
+            ).fetchone()
+            if row is None:
+                return None
+            reg = _row_to_region(row)
+            reg["doc_engine_used"] = str(row["doc_engine_used"] or "yolov8m")
+            return reg
+
     def list_documents(self, min_conf: float = 0.0) -> list[dict[str, Any]]:
         with self._connect() as conn:
             rows = conn.execute(

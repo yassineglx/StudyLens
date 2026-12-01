@@ -168,6 +168,12 @@ def test_delete_document_cleans_fts_and_tables(tmp_path: Path):
     db.init_schema()
     db.insert_document_bundle(*_sample_bundle())
 
+    reg = db.get_region("doc-001", "doc-001-p2-r1")
+    assert reg is not None
+    assert reg["category"] == "Table"
+    assert reg["doc_engine_used"] == "yolov8m"
+    assert db.get_region("doc-001", "missing-id") is None
+
     assert db.delete_document("doc-001") is True
     assert db.get_document("doc-001") is None
     assert db.search_regions(query="YOLOv8m", min_conf=0.20) == []

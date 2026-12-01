@@ -73,6 +73,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "status": "ok",
             "device": vision_engine.device,
             "model": cfg.yolo_weights_filename,
+            "default_engine": cfg.default_engine,
+            "default_ui_conf": cfg.default_ui_conf,
             "custom_cnn_model": "custom_region_cnn.pt",
             "custom_cnn_ready": custom_ready,
             "engines": engines,
@@ -82,7 +84,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(documents_router)
     app.include_router(regions_router)
-    app.mount("/static", StaticFiles(directory=str(cfg.data_dir)), name="static")
+    app.mount("/static/pages", StaticFiles(directory=str(cfg.pages_dir)), name="static-pages")
+    app.mount("/static/crops", StaticFiles(directory=str(cfg.crops_dir)), name="static-crops")
 
     frontend_dist = cfg.project_root / "frontend" / "dist"
     if frontend_dist.exists():

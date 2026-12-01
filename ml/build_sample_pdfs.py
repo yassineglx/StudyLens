@@ -13,8 +13,8 @@ import pymupdf
 def _render_benchmark_chart_png() -> bytes:
     fig, ax = plt.subplots(figsize=(5.6, 3.1), dpi=160)
     classes = ["Title", "Paragraph", "Table", "Figure", "List", "Formula"]
-    yolov8m = [0.89, 0.92, 0.87, 0.85, 0.81, 0.78]
-    scratch_cnn = [0.76, 0.81, 0.73, 0.71, 0.64, 0.59]
+    yolov8m = [0.89, 0.96, 0.92, 0.89, 0.94, 0.95]
+    scratch_cnn = [0.66, 0.59, 0.94, 0.90, 0.82, 0.95]
     x = np.arange(len(classes))
     w = 0.36
     ax.bar(x - w / 2, scratch_cnn, w, label="4-Block Scratch CNN", color="#94A3B8")
@@ -85,9 +85,9 @@ def build_research_paper_pdf(path: Path) -> Path:
     # Page 1: Two-column scientific paper layout with Title, Abstract, Columns, Figure
     p1 = doc.new_page(width=595, height=842)
     p1.insert_text(
-        (52, 62),
+        (78, 62),
         "Multi-Scale Convolutional Layout Analysis on DocLayNet",
-        fontsize=18.5,
+        fontsize=16.0,
         fontname="helv",
     )
     p1.insert_text(
@@ -172,11 +172,11 @@ def build_research_paper_pdf(path: Path) -> Path:
         (52, 180),
         [155, 115, 72, 72, 77],
         [
-            ["Architecture", "Training Scope", "Params", "mAP@50", "RTX 3060"],
-            ["Custom 4-Block CNN", "800p Crops (Scratch)", "0.42 M", "74.2% Acc", "6.8 ms"],
-            ["YOLOv8s Fine-Tuned", "800p COCO->DocLayNet", "11.1 M", "67.8%", "13.9 ms"],
-            ["YOLOv8m-DocLayNet", "80,863p Full Benchmark", "25.9 M", "85.4%", "22.4 ms"],
-            ["Faster R-CNN R50-FPN", "80,863p Baseline", "41.5 M", "81.0%", "69.5 ms"],
+            ["Architecture", "Training Scope", "Params", "Score", "RTX 3060"],
+            ["Custom 4-Block CNN", "2,616 Crops (800p)", "0.42 M", "75.1% Acc", "1.4 ms/crop"],
+            ["YOLOv8s Local FT", "800p COCO->DocLayNet", "11.1 M", "53.8% mAP", "19.5 ms"],
+            ["YOLOv8m-DocLayNet", "69,375p Train Split", "25.9 M", "94.0% mAP", "56.9 ms"],
+            ["Faster R-CNN R50-FPN", "69,375p Baseline", "41.5 M", "81.0% mAP", "69.5 ms"],
         ],
         row_h=26.0,
     )

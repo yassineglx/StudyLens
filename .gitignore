@@ -25,3 +25,4 @@ presentation/slide_renders/
 .env
 .DS_Store
 *.swp
+.~lock.*

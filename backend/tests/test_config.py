@@ -45,13 +45,19 @@ def test_doclaynet_taxonomy_mapping():
         assert CATEGORY_COLORS[cat].startswith("#")
 
 
-def test_settings_and_device_resolution(tmp_path: Path):
+def test_settings_and_device_resolution(tmp_path: Path, monkeypatch):
     from backend.app.config import Settings
 
+    monkeypatch.setenv("STUDYLENS_RENDER_DPI", "180")
+    monkeypatch.setenv("STUDYLENS_DEFAULT_ENGINE", "hybrid")
+    monkeypatch.setenv("STUDYLENS_MIN_STORE_CONF", "0.25")
+    monkeypatch.setenv("STUDYLENS_DEFAULT_UI_CONF", "0.40")
+
     settings = Settings(project_root=tmp_path)
-    assert settings.render_dpi == 150
-    assert settings.min_store_conf == pytest.approx(0.20)
-    assert settings.default_ui_conf == pytest.approx(0.35)
+    assert settings.render_dpi == 180
+    assert settings.default_engine == "hybrid"
+    assert settings.min_store_conf == pytest.approx(0.25)
+    assert settings.default_ui_conf == pytest.approx(0.40)
     assert settings.get_device() in {"cuda", "cpu"}
     assert settings.db_path == tmp_path / "data" / "studylens.db"
 

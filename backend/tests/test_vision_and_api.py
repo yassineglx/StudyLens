@@ -106,12 +106,20 @@ def test_clamp_bbox_and_two_column_reading_order():
         {"id": "right1", "bbox_px": [660, 260, 1160, 500]},
         {"id": "left2", "bbox_px": [80, 540, 580, 780]},
         {"id": "title", "bbox_px": [80, 70, 1160, 170]},
+        {"id": "centered_formula", "bbox_px": [430, 810, 810, 870]},  # width=380 (<0.55*1240), spans center
         {"id": "right2", "bbox_px": [660, 550, 1160, 790]},
         {"id": "left1", "bbox_px": [80, 250, 580, 490]},
     ]
     ordered = VisionEngine.sort_regions_reading_order(raw_regions, page_width=1240)
-    assert [r["id"] for r in ordered] == ["title", "left1", "left2", "right1", "right2"]
-    assert [r["reading_order"] for r in ordered] == [0, 1, 2, 3, 4]
+    assert [r["id"] for r in ordered] == [
+        "title",
+        "left1",
+        "left2",
+        "right1",
+        "right2",
+        "centered_formula",
+    ]
+    assert [r["reading_order"] for r in ordered] == [0, 1, 2, 3, 4, 5]
 
 
 def test_invalid_and_empty_uploads_return_400(tmp_path: Path):
@@ -196,13 +204,34 @@ def test_end_to_end_upload_search_ocr_and_export(tmp_path: Path):
         assert exp_md.status_code == 200
         assert "Deep Convolutional" in exp_md.text
 
+        # Static mount must NOT expose studylens.db or uploads directory
+        assert client.get("/static/studylens.db").status_code == 404
+        assert client.get(f"/static/uploads/{doc_id}.pdf").status_code == 404
+
+        # Oversized upload rejected cleanly
+        settings.max_upload_bytes = 512
+        with pdf_file.open("rb") as fh:
+            r_big = client.post(
+                "/api/documents/upload",
+                files={"file": ("big.pdf", fh, "application/pdf")},
+            )
+        assert r_big.status_code == 413
+
+        # Delete removes all PDF uploads & disk artifacts cleanly
+        del_resp = client.delete(f"/api/documents/{doc_id}")
+        assert del_resp.status_code == 200
+        assert not (settings.uploads_dir / f"{doc_id}.pdf").exists()
+        assert list(settings.uploads_dir.glob(f"{doc_id}*")) == []
+
         # Upload scanned image-only PDF to verify OCR fallback
+        settings.max_upload_bytes = 100 * 1024 * 1024
         with scanned_file.open("rb") as sfh:
             up_scan = client.post(
                 "/api/documents/upload",
-                files={"file": ("scanned.pdf", sfh, "application/pdf")},
+                files={"file": ("../../etc/passwd_scanned.pdf", sfh, "application/pdf")},
             )
         assert up_scan.status_code == 200
+        assert up_scan.json()["filename"] == "passwd_scanned.pdf"
         scan_id = up_scan.json()["id"]
         ocr_hits = client.get(
             f"/api/documents/{scan_id}/regions",

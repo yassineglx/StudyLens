@@ -63,9 +63,12 @@ export const App: React.FC = () => {
         if (!mounted) return;
         setDevice(health.device);
         setCustomCnnReady(Boolean(health.custom_cnn_ready ?? true));
+        if (health.default_engine) setEngineMode(health.default_engine);
+        const initConf = health.default_ui_conf ?? 0.35;
+        if (health.default_ui_conf !== undefined) setMinConf(initConf);
         if (health.category_colors) setCategoryColors(health.category_colors);
 
-        let docs = await fetchDocuments(0.35);
+        let docs = await fetchDocuments(initConf);
         if (docs.length === 0) {
           docs = await seedSampleDocuments();
         }
@@ -340,6 +343,7 @@ export const App: React.FC = () => {
       <StatsModal
         doc={activeDoc}
         open={statsOpen}
+        minConf={minConf}
         onClose={() => setStatsOpen(false)}
       />
 

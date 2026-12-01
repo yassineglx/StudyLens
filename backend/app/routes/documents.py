@@ -39,9 +39,17 @@ def list_documents(
 async def upload_document(
     request: Request,
     file: UploadFile = File(...),
-    engine: str = Query(default="yolov8m", pattern="^(yolov8m|custom_cnn|hybrid)$"),
+    engine: str | None = Query(default=None, pattern="^(yolov8m|custom_cnn|hybrid)$"),
 ) -> dict:
-    raw = await file.read()
+    settings = request.app.state.settings
+    selected_engine = engine or settings.default_engine
+
+    raw = await file.read(settings.max_upload_bytes + 1)
+    if len(raw) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"PDF upload exceeds the maximum allowed size ({settings.max_upload_bytes // (1024 * 1024)} MB).",
+        )
     if len(raw) < 8 or not raw.startswith(b"%PDF-"):
         raise HTTPException(
             status_code=400,
@@ -65,13 +73,12 @@ async def upload_document(
             detail=f"Could not parse PDF document: {exc}",
         ) from exc
 
-    settings = request.app.state.settings
     db = request.app.state.db
     vision_engine = request.app.state.vision_engine
 
     doc_id = uuid.uuid4().hex[:12]
-    safe_name = (file.filename or "uploaded.pdf").replace("/", "_")
-    saved_pdf = settings.uploads_dir / f"{doc_id}_{safe_name}"
+    safe_name = Path(file.filename or "uploaded.pdf").name or "uploaded.pdf"
+    saved_pdf = settings.uploads_dir / f"{doc_id}.pdf"
     saved_pdf.write_bytes(raw)
 
     try:
@@ -80,7 +87,7 @@ async def upload_document(
             original_filename=safe_name,
             db=db,
             doc_id=doc_id,
-            engine_mode=engine,
+            engine_mode=selected_engine,
         )
     except Exception as exc:
         saved_pdf.unlink(missing_ok=True)
@@ -197,6 +204,7 @@ def delete_document(doc_id: str, request: Request) -> dict:
         raise HTTPException(status_code=404, detail="Document not found.")
     shutil.rmtree(settings.pages_dir / doc_id, ignore_errors=True)
     shutil.rmtree(settings.crops_dir / doc_id, ignore_errors=True)
+    (settings.uploads_dir / f"{doc_id}.pdf").unlink(missing_ok=True)
     for f in settings.uploads_dir.glob(f"{doc_id}_*"):
         f.unlink(missing_ok=True)
     return {"deleted": True, "id": doc_id}

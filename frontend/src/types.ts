@@ -80,6 +80,9 @@ export interface CustomCnnExplanation {
   region_id: string;
   doc_id: string;
   page_number: number;
+  stored_engine?: EngineMode;
+  stored_category?: string;
+  stored_confidence?: number;
   yolo_category: string;
   yolo_confidence: number;
   model: string;
@@ -93,6 +96,8 @@ export interface HealthInfo {
   status: string;
   device: string;
   model: string;
+  default_engine?: EngineMode;
+  default_ui_conf?: number;
   custom_cnn_model?: string;
   custom_cnn_ready?: boolean;
   engines?: EngineMode[];

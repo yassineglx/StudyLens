@@ -15,6 +15,12 @@ interface CustomCnnModalProps {
   onClose: () => void;
 }
 
+const ENGINE_DISPLAY_NAMES: Record<string, string> = {
+  yolov8m: "YOLOv8m-DocLayNet",
+  custom_cnn: "Custom 4-Block CNN",
+  hybrid: "Hybrid Dual-CNN",
+};
+
 export const CustomCnnModal: React.FC<CustomCnnModalProps> = ({
   open,
   loading,
@@ -23,6 +29,12 @@ export const CustomCnnModal: React.FC<CustomCnnModalProps> = ({
   onClose,
 }) => {
   if (!open || !region) return null;
+
+  const storedLabel =
+    ENGINE_DISPLAY_NAMES[explanation?.stored_engine ?? "yolov8m"] ??
+    "YOLOv8m-DocLayNet";
+  const storedCat = explanation?.stored_category ?? explanation?.yolo_category ?? region.category;
+  const storedConf = explanation?.stored_confidence ?? explanation?.yolo_confidence ?? region.confidence;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
@@ -72,10 +84,9 @@ export const CustomCnnModal: React.FC<CustomCnnModalProps> = ({
                   />
                 </div>
                 <div className="text-[11px] text-slate-400 flex justify-between">
-                  <span>YOLOv8m-DocLayNet:</span>
+                  <span>Indexed ({storedLabel}):</span>
                   <span className="font-semibold text-emerald-400">
-                    {explanation.yolo_category} (
-                    {Math.round(explanation.yolo_confidence * 100)}%)
+                    {storedCat} ({Math.round(storedConf * 100)}%)
                   </span>
                 </div>
               </div>

@@ -46,7 +46,7 @@
       "stage": "Head",
       "ops": "AdaptiveAvgPool(1\u00d71) + Dense(256\u2192128) + Dropout(0.3) + Dense(7)",
       "out_shape": "7",
-      "params": 33800
+      "params": 33799
     }
   ],
   "train_samples": 2616,

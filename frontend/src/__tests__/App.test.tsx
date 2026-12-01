@@ -141,6 +141,9 @@ describe("StudyLens Vision Explorer App", () => {
             region_id: "sample-01-p2-r0",
             doc_id: "sample-01",
             page_number: 2,
+            stored_engine: "custom_cnn",
+            stored_category: "Table",
+            stored_confidence: 0.93,
             yolo_category: "Table",
             yolo_confidence: 0.93,
             model: "StudyLensRegionCNN (4-Block Custom ConvNet)",
@@ -206,11 +209,18 @@ describe("StudyLens Vision Explorer App", () => {
       expect(
         screen.getByText(/Custom 4-Block CNN Inspector & Grad-CAM/i)
       ).toBeInTheDocument();
+      expect(screen.getByText(/Indexed \(Custom 4-Block CNN\):/i)).toBeInTheDocument();
       expect(screen.getByAltText(/Custom CNN Grad-CAM heatmap/i)).toBeInTheDocument();
     });
 
-    // Close modal and switch active CNN model from YOLOv8m to Custom CNN and back
+    // Close modal, open Analytics and verify Markdown export preserves min_conf
     await user.click(screen.getByRole("button", { name: /Close Custom CNN Inspector/i }));
+    await user.click(screen.getByRole("button", { name: /Analytics/i }));
+    const mdLink = screen.getByRole("link", { name: /Export Markdown Report/i });
+    expect(mdLink).toHaveAttribute("href", expect.stringContaining("min_conf=0.35"));
+    await user.click(screen.getByRole("button", { name: /Close analytics/i }));
+
+    // Switch active CNN model from YOLOv8m to Custom CNN and back
     const engineSelect = screen.getByRole("combobox", {
       name: /Select CNN Vision Engine/i,
     });

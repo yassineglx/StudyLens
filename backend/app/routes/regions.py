@@ -24,8 +24,7 @@ def inspect_region_with_custom_cnn(
             detail="Custom 4-Block CNN checkpoint is not available.",
         )
 
-    matches = db.search_regions(doc_id=doc_id, min_conf=0.0, limit=5000)
-    target = next((r for r in matches if r["id"] == region_id), None)
+    target = db.get_region(doc_id, region_id)
     if target is None:
         raise HTTPException(status_code=404, detail="Region not found.")
 
@@ -35,10 +34,14 @@ def inspect_region_with_custom_cnn(
 
     pil_crop = Image.open(crop_path).convert("RGB")
     explanation = vision_engine.custom_cnn.explain_crop_gradcam(pil_crop)
+    stored_engine = target.get("doc_engine_used", "yolov8m")
     return {
         "region_id": region_id,
         "doc_id": doc_id,
         "page_number": target["page_number"],
+        "stored_engine": stored_engine,
+        "stored_category": target["category"],
+        "stored_confidence": target["confidence"],
         "yolo_category": target["category"],
         "yolo_confidence": target["confidence"],
         **explanation,

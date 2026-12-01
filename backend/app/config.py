@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import os
 from pathlib import Path
 import torch
 
@@ -52,17 +53,36 @@ CATEGORY_COLORS: dict[str, str] = {
     "Caption": "#0891B2",    # Cyan
 }
 
-DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_PROJECT_ROOT = Path(
+    os.getenv("STUDYLENS_PROJECT_ROOT", str(Path(__file__).resolve().parents[2]))
+)
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    return int(raw) if raw is not None and raw.strip() else default
+
+
+def _env_float(name: str, default: float) -> float:
+    raw = os.getenv(name)
+    return float(raw) if raw is not None and raw.strip() else default
+
+
+def _env_str(name: str, default: str) -> str:
+    raw = os.getenv(name)
+    return raw.strip() if raw is not None and raw.strip() else default
 
 
 @dataclass(slots=True)
 class Settings:
     project_root: Path = field(default_factory=lambda: DEFAULT_PROJECT_ROOT)
-    render_dpi: int = 150
+    render_dpi: int = field(default_factory=lambda: _env_int("STUDYLENS_RENDER_DPI", 150))
     yolo_imgsz: int = 1024
     yolo_iou: float = 0.45
-    min_store_conf: float = 0.20
-    default_ui_conf: float = 0.35
+    min_store_conf: float = field(default_factory=lambda: _env_float("STUDYLENS_MIN_STORE_CONF", 0.20))
+    default_ui_conf: float = field(default_factory=lambda: _env_float("STUDYLENS_DEFAULT_UI_CONF", 0.35))
+    default_engine: str = field(default_factory=lambda: _env_str("STUDYLENS_DEFAULT_ENGINE", "yolov8m"))
+    max_upload_bytes: int = field(default_factory=lambda: _env_int("STUDYLENS_MAX_UPLOAD_BYTES", 100 * 1024 * 1024))
     yolo_weights_filename: str = "yolov8m-doclaynet.pt"
 
     @property

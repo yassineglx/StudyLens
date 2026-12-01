@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+from pathlib import Path
 import socket
 import subprocess
 import sys
@@ -29,14 +31,19 @@ def _wait_for_health(base_url: str, timeout_s: float = 30.0) -> None:
     raise RuntimeError(f"StudyLens server did not become ready at {base_url}")
 
 
-def run_e2e_verification_and_screenshots() -> dict:
-    settings = Settings()
-    assets_dir = settings.project_root / "presentation" / "assets"
+def run_e2e_verification_and_screenshots(
+    project_root: Path | None = None,
+    save_screenshots: bool = True,
+) -> dict:
+    settings = Settings(project_root=project_root) if project_root else Settings()
+    assets_dir = Settings().project_root / "presentation" / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
 
     port = _find_free_port()
     base_url = f"http://127.0.0.1:{port}"
 
+    env = dict(os.environ)
+    env["STUDYLENS_PROJECT_ROOT"] = str(settings.project_root)
     proc = subprocess.Popen(
         [
             sys.executable,
@@ -48,7 +55,8 @@ def run_e2e_verification_and_screenshots() -> dict:
             "--port",
             str(port),
         ],
-        cwd=str(settings.project_root),
+        cwd=str(Settings().project_root),
+        env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
@@ -81,7 +89,7 @@ def run_e2e_verification_and_screenshots() -> dict:
             doc_select.wait_for(timeout=45_000)
             options = doc_select.locator("option").all_inner_texts()
             target_idx = next(
-                (i for i, txt in enumerate(options) if "Multi-Scale Convolutional" in txt),
+                (i for i, txt in enumerate(options) if "Layout Analysis" in txt),
                 0,
             )
             val = doc_select.locator("option").nth(target_idx).get_attribute("value")
@@ -94,7 +102,8 @@ def run_e2e_verification_and_screenshots() -> dict:
             svg_box_count = page.locator("[data-testid='cnn-svg-overlay'] g").count()
 
             # 1. Full Workspace Overview Screenshot
-            page.screenshot(path=str(assets_dir / "ui_overview.png"))
+            if save_screenshots:
+                page.screenshot(path=str(assets_dir / "ui_overview.png"))
 
             # 2. Filter by Table & Jump to Page 2
             page.get_by_role("button", name="Filter Table").click()
@@ -106,7 +115,8 @@ def run_e2e_verification_and_screenshots() -> dict:
             page.wait_for_load_state("networkidle")
             page.wait_for_timeout(500)
             jumped_page_verified = page.get_by_text("Page 2 / 3").is_visible()
-            page.screenshot(path=str(assets_dir / "ui_tables_figures.png"))
+            if save_screenshots:
+                page.screenshot(path=str(assets_dir / "ui_tables_figures.png"))
 
             # 3. Search across all regions with FTS5 keyword & jump
             page.get_by_role("button", name="Filter All").click()
@@ -114,7 +124,8 @@ def run_e2e_verification_and_screenshots() -> dict:
             search_box.fill("Optimization Objective")
             page.wait_for_load_state("networkidle")
             page.wait_for_timeout(500)
-            page.screenshot(path=str(assets_dir / "ui_search_jump.png"))
+            if save_screenshots:
+                page.screenshot(path=str(assets_dir / "ui_search_jump.png"))
             search_box.fill("")
             page.wait_for_load_state("networkidle")
 
@@ -126,7 +137,8 @@ def run_e2e_verification_and_screenshots() -> dict:
             custom_cnn_gradcam_verified = page.get_by_alt_text(
                 "Custom CNN Grad-CAM heatmap"
             ).is_visible()
-            page.screenshot(path=str(assets_dir / "ui_custom_cnn_gradcam.png"))
+            if save_screenshots:
+                page.screenshot(path=str(assets_dir / "ui_custom_cnn_gradcam.png"))
             page.get_by_role("button", name="Close Custom CNN Inspector").click()
 
             # 5. Exercise live Model Switcher (YOLOv8m -> Custom 4-Block CNN -> YOLOv8m)

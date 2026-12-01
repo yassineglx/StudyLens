@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import io
 from pathlib import Path
+import threading
 from typing import Any
 
 import cv2
@@ -127,6 +128,7 @@ class CustomCNNEngine:
         )
         self._model: StudyLensRegionCNN | None = None
         self._loaded_mtime: float | None = None
+        self._gradcam_lock = threading.Lock()
 
     def is_ready(self) -> bool:
         return self.weights_path.exists() and self.weights_path.stat().st_size > 100_000
@@ -176,73 +178,74 @@ class CustomCNNEngine:
         return results
 
     def explain_crop_gradcam(self, crop: Image.Image) -> dict[str, Any]:
-        net = self.model
-        rgb = crop.convert("RGB")
-        orig_w, orig_h = rgb.size
+        with self._gradcam_lock:
+            net = self.model
+            rgb = crop.convert("RGB")
+            orig_w, orig_h = rgb.size
 
-        activations: list[torch.Tensor] = []
-        gradients: list[torch.Tensor] = []
-        target_layer = net.block4[0]
+            activations: list[torch.Tensor] = []
+            gradients: list[torch.Tensor] = []
+            target_layer = net.block4[0]
 
-        h1 = target_layer.register_forward_hook(
-            lambda _m, _i, out: activations.append(out.detach())
-        )
-        h2 = target_layer.register_full_backward_hook(
-            lambda _m, _gi, gout: gradients.append(gout[0].detach())
-        )
-
-        try:
-            inp = _INFER_TRANSFORM(rgb).unsqueeze(0).to(self.device)
-            inp.requires_grad_(True)
-            net.zero_grad()
-            logits = net(inp)
-            probs = torch.softmax(logits, dim=1)[0]
-            pred_idx = int(torch.argmax(probs).item())
-            logits[0, pred_idx].backward()
-
-            act = activations[0][0]
-            grad = gradients[0][0]
-            weights = grad.mean(dim=(1, 2), keepdim=True)
-            cam = torch.relu((weights * act).sum(dim=0)).cpu().numpy()
-            cam = (cam - cam.min()) / (cam.max() - cam.min() + 1e-8)
-
-            cam_resized = np.asarray(
-                Image.fromarray(np.uint8(cam * 255)).resize(
-                    (max(64, orig_w), max(64, orig_h)), Image.Resampling.BILINEAR
-                ),
-                dtype=np.float32,
-            ) / 255.0
-            base_resized = np.asarray(
-                rgb.resize(
-                    (max(64, orig_w), max(64, orig_h)), Image.Resampling.BILINEAR
-                ),
-                dtype=np.float32,
-            ) / 255.0
-            jet_bgr = cv2.applyColorMap(
-                np.uint8(cam_resized * 255), cv2.COLORMAP_JET
+            h1 = target_layer.register_forward_hook(
+                lambda _m, _i, out: activations.append(out.detach())
             )
-            jet_rgb = cv2.cvtColor(jet_bgr, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-            blended = np.clip(0.56 * base_resized + 0.44 * jet_rgb, 0.0, 1.0)
-            out_pil = Image.fromarray(np.uint8(blended * 255))
+            h2 = target_layer.register_full_backward_hook(
+                lambda _m, _gi, gout: gradients.append(gout[0].detach())
+            )
 
-            buf = io.BytesIO()
-            out_pil.save(buf, format="PNG")
-            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+            try:
+                inp = _INFER_TRANSFORM(rgb).unsqueeze(0).to(self.device)
+                inp.requires_grad_(True)
+                net.zero_grad()
+                logits = net(inp)
+                probs = torch.softmax(logits, dim=1)[0]
+                pred_idx = int(torch.argmax(probs).item())
+                logits[0, pred_idx].backward()
 
-            prob_vec = probs.detach().cpu().numpy()
-            return {
-                "model": "StudyLensRegionCNN (4-Block Custom ConvNet)",
-                "predicted_category": UI_CATEGORIES[pred_idx],
-                "confidence": round(float(prob_vec[pred_idx]), 4),
-                "probabilities": {
-                    UI_CATEGORIES[i]: round(float(prob_vec[i]), 4)
-                    for i in range(len(UI_CATEGORIES))
-                },
-                "gradcam_data_url": f"data:image/png;base64,{b64}",
-            }
-        finally:
-            h1.remove()
-            h2.remove()
+                act = activations[0][0]
+                grad = gradients[0][0]
+                weights = grad.mean(dim=(1, 2), keepdim=True)
+                cam = torch.relu((weights * act).sum(dim=0)).cpu().numpy()
+                cam = (cam - cam.min()) / (cam.max() - cam.min() + 1e-8)
+
+                cam_resized = np.asarray(
+                    Image.fromarray(np.uint8(cam * 255)).resize(
+                        (max(64, orig_w), max(64, orig_h)), Image.Resampling.BILINEAR
+                    ),
+                    dtype=np.float32,
+                ) / 255.0
+                base_resized = np.asarray(
+                    rgb.resize(
+                        (max(64, orig_w), max(64, orig_h)), Image.Resampling.BILINEAR
+                    ),
+                    dtype=np.float32,
+                ) / 255.0
+                jet_bgr = cv2.applyColorMap(
+                    np.uint8(cam_resized * 255), cv2.COLORMAP_JET
+                )
+                jet_rgb = cv2.cvtColor(jet_bgr, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+                blended = np.clip(0.56 * base_resized + 0.44 * jet_rgb, 0.0, 1.0)
+                out_pil = Image.fromarray(np.uint8(blended * 255))
+
+                buf = io.BytesIO()
+                out_pil.save(buf, format="PNG")
+                b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+                prob_vec = probs.detach().cpu().numpy()
+                return {
+                    "model": "StudyLensRegionCNN (4-Block Custom ConvNet)",
+                    "predicted_category": UI_CATEGORIES[pred_idx],
+                    "confidence": round(float(prob_vec[pred_idx]), 4),
+                    "probabilities": {
+                        UI_CATEGORIES[i]: round(float(prob_vec[i]), 4)
+                        for i in range(len(UI_CATEGORIES))
+                    },
+                    "gradcam_data_url": f"data:image/png;base64,{b64}",
+                }
+            finally:
+                h1.remove()
+                h2.remove()
 
     @staticmethod
     def segment_page_proposals(pil_page: Image.Image) -> list[tuple[int, int, int, int]]:

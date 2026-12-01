@@ -316,7 +316,7 @@ def train_and_evaluate_custom_cnn(epochs: int = 15) -> dict:
             {"stage": "Block 2", "ops": "Conv2d(32→64, 3×3) + BN + ReLU + MaxPool(2×2)", "out_shape": "56×56×64", "params": 18560},
             {"stage": "Block 3", "ops": "Conv2d(64→128, 3×3) + BN + ReLU + MaxPool(2×2)", "out_shape": "28×28×128", "params": 73984},
             {"stage": "Block 4", "ops": "Conv2d(128→256, 3×3) + BN + ReLU + MaxPool(2×2)", "out_shape": "14×14×256", "params": 295424},
-            {"stage": "Head", "ops": "AdaptiveAvgPool(1×1) + Dense(256→128) + Dropout(0.3) + Dense(7)", "out_shape": "7", "params": 33800 - 7 + 7},
+            {"stage": "Head", "ops": "AdaptiveAvgPool(1×1) + Dense(256→128) + Dropout(0.3) + Dense(7)", "out_shape": "7", "params": 33799},
         ],
         "train_samples": len(train_ds),
         "val_samples": len(val_ds),

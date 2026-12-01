@@ -9,10 +9,16 @@ import {
 interface StatsModalProps {
   doc: DocumentDetail | null;
   open: boolean;
+  minConf: number;
   onClose: () => void;
 }
 
-export const StatsModal: React.FC<StatsModalProps> = ({ doc, open, onClose }) => {
+export const StatsModal: React.FC<StatsModalProps> = ({
+  doc,
+  open,
+  minConf,
+  onClose,
+}) => {
   if (!open || !doc) return null;
 
   const maxCat = Math.max(1, ...Object.values(doc.category_counts));
@@ -88,7 +94,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ doc, open, onClose }) =>
             Raw 11-Class DocLayNet detections preserved in SQLite + FTS5
           </span>
           <a
-            href={`/api/documents/${doc.id}/export?format=markdown`}
+            href={`/api/documents/${doc.id}/export?format=markdown&min_conf=${minConf.toFixed(2)}`}
             target="_blank"
             rel="noreferrer"
             className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold"

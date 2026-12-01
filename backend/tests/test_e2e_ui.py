@@ -7,10 +7,20 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ASSETS_DIR = PROJECT_ROOT / "presentation" / "assets"
 
 
-def test_live_browser_e2e_and_ui_screenshots():
+def test_live_browser_e2e_and_ui_screenshots(tmp_path: Path):
     from ml.capture_ui_screenshots import run_e2e_verification_and_screenshots
 
-    summary = run_e2e_verification_and_screenshots()
+    # Run Playwright E2E against an isolated temporary workspace so pytest never mutates tracked assets
+    (tmp_path / "models").mkdir(parents=True, exist_ok=True)
+    for fname in ("yolov8m-doclaynet.pt", "custom_region_cnn.pt"):
+        (tmp_path / "models" / fname).symlink_to(PROJECT_ROOT / "models" / fname)
+    (tmp_path / "sample_pdfs").symlink_to(PROJECT_ROOT / "sample_pdfs")
+    (tmp_path / "frontend").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "frontend" / "dist").symlink_to(PROJECT_ROOT / "frontend" / "dist")
+
+    summary = run_e2e_verification_and_screenshots(
+        project_root=tmp_path, save_screenshots=False
+    )
     assert summary["console_errors"] == []
     assert summary["page_errors"] == []
     assert summary["svg_box_count"] >= 3
